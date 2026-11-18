@@ -73,9 +73,9 @@ export async function doctor() {
   const voz = which(process.env.RIFFPAD_DESERTANT || 'desertant'), voice = process.env.RIFFPAD_VOICE || 'auto';
   const inBrowser = fs.existsSync(path.join(ROOT, 'node_modules', '@desert-ant-labs', 'voz')) && fs.existsSync(path.join(ROOT, 'node_modules', 'onnxruntime-web'));
   if (voice === 'off') add('info', 'Voice notes are turned off', 'riffpad config voice auto');
-  else if (voz && voice !== 'browser') add('ok', 'Voice notes ready: transcribed on this computer (desertant found)', '');
-  else if (inBrowser && voice !== 'hub') add('ok', 'Voice notes ready: transcribed on the iPad', voz ? '' : 'The iPad downloads a 350 MB voice model the first time. Install the Desert Ant CLI (https://desertant.com) to transcribe on this computer instead: it is faster and easier on the iPad.');
-  else add('info', 'Voice notes off', 'Optional. Install the Desert Ant CLI (https://desertant.com), or run npm install to get the in-browser voice model.');
+  else if (inBrowser && voice !== 'hub') add('ok', 'Voice notes ready: transcribed on the iPad', voice === 'auto' && voz ? 'This computer steps in if the iPad cannot (desertant found).' : voice === 'auto' ? 'The iPad downloads a 350 MB voice model the first time. Optional: install the Desert Ant CLI (https://desertant.com) as a backup for iPads that cannot run it.' : '');
+  else if (voz) add('ok', 'Voice notes ready: transcribed on this computer (desertant found)', '');
+  else add('info', 'Voice notes off', 'Run npm install to get the in-browser voice model, or install the Desert Ant CLI (https://desertant.com).');
   const claude = which(process.env.RIFFPAD_CLAUDE_BIN || 'claude'), codex = which(process.env.RIFFPAD_CODEX_BIN || 'codex');
   add(claude ? 'ok' : 'info', claude ? 'Claude Code found' : 'Claude Code not found', claude ? '' : 'Optional. Needed only for riff agents.');
   add(codex ? 'ok' : 'info', codex ? 'Codex found' : 'Codex not found', codex ? '' : 'Optional. Needed only to deliver Sends into Codex chats.');

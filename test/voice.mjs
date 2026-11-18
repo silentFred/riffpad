@@ -1,5 +1,5 @@
-// Where voice notes are transcribed, on a scratch board (never the live one): the hub hands the job
-// to the iPad when it has no desertant CLI, accepts the iPad's transcript, and serves the Voz SDK.
+// Where voice notes are transcribed, on a scratch board (never the live one): the iPad is preferred,
+// the hub accepts its transcript and serves the Voz SDK, and the desertant CLI is the fallback.
 // The model itself (350 MB) is not loaded here.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -47,17 +47,25 @@ await withHub(() => ({}), async ({ post, status, get, home }) => {
   for (const p of ['/vendor/voz/..%2f..%2fpackage.json', '/vendor/ort/..%2fpackage.json', '/vendor/ort/ort.min.js.map', '/vendor/voz/nope.js']) assert.equal((await get(p)).status, 404, p);
 });
 
-// A desertant CLI on this computer wins in auto mode; `voice` can force the iPad or turn voice off.
+// The iPad is preferred even when this computer has the CLI. The CLI is the fallback in auto mode,
+// and `voice` can force one side or turn voice off.
 const fakeCli = (home) => { const f = path.join(home, 'desertant'); fs.writeFileSync(f, `#!${process.execPath}\nconsole.log(JSON.stringify({ text: 'from the hub', durationSec: 1, words: [{ text: 'from', start: 0, end: 0.2 }], sentences: [{ text: 'from the hub', start: 0, end: 1 }] }));\n`); fs.chmodSync(f, 0o755); return f; };
-await withHub((home) => ({ RIFFPAD_DESERTANT: fakeCli(home) }), async ({ post, status }) => {
+if (sdk) await withHub((home) => ({ RIFFPAD_DESERTANT: fakeCli(home) }), async ({ post, status }) => {
+  assert.equal((await status()).voice, 'browser', 'the iPad is preferred');
+  const ask = await post({ audio: WAV }); assert.equal(ask.status, 501); assert.equal(ask.browser, true); assert.equal(ask.hubFallback, true);
+  const r = await post({ audio: WAV, viaHub: true }); assert.equal(r.status, 200); assert.equal(r.by, 'hub'); assert.equal(r.text, 'from the hub');
+});
+await withHub((home) => ({ RIFFPAD_DESERTANT: fakeCli(home), RIFFPAD_VOICE: 'hub' }), async ({ post, status }) => {
   assert.equal((await status()).voice, 'hub');
-  const r = await post({ audio: WAV }); assert.equal(r.status, 200); assert.equal(r.by, 'hub'); assert.equal(r.text, 'from the hub');
+  const r = await post({ audio: WAV }); assert.equal(r.status, 200); assert.equal(r.by, 'hub');
 });
 if (sdk) await withHub((home) => ({ RIFFPAD_DESERTANT: fakeCli(home), RIFFPAD_VOICE: 'browser' }), async ({ post, status }) => {
-  assert.equal((await status()).voice, 'browser'); assert.equal((await post({ audio: WAV })).browser, true);
+  assert.equal((await status()).voice, 'browser');
+  const ask = await post({ audio: WAV }); assert.equal(ask.browser, true); assert.equal(ask.hubFallback, false);
+  const no = await post({ audio: WAV, viaHub: true }); assert.equal(no.status, 501); assert(!no.browser, 'forced browser never falls back to the hub');
 });
 await withHub((home) => ({ RIFFPAD_DESERTANT: fakeCli(home), RIFFPAD_VOICE: 'off' }), async ({ post, status }) => {
   const s = await status(); assert.equal(s.voice, 'off'); assert.equal(s.voz, false);
   const r = await post({ audio: WAV }); assert.equal(r.status, 501); assert(!r.browser);
 });
-console.log(`PASS voice: iPad fallback hand-off and transcript checks${sdk ? '' : ' (SDK not installed: skipped)'}, SDK serving, hub CLI wins in auto, forced browser, off`);
+console.log(`PASS voice: iPad fallback hand-off and transcript checks${sdk ? '' : ' (SDK not installed: skipped)'}, SDK serving, iPad preferred with hub fallback in auto, forced hub, forced browser, off`);

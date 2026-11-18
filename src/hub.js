@@ -184,14 +184,16 @@ export function startHub() {
   // ---------- transcription (Desert Ant voz, run as a CLI) ----------
   const vozBin = [process.env.RIFFPAD_DESERTANT, 'desertant', path.join(os.homedir(), '.local/bin/desertant')].filter(Boolean)
     .find((b) => b.includes('/') ? fs.existsSync(b) : process.env.PATH?.split(':').some((d) => fs.existsSync(path.join(d, b))));
-  // Where a voice note is transcribed: 'hub' (desertant CLI here), 'browser' (Voz SDK on the iPad) or 'off'.
+  // Where a voice note is transcribed: 'browser' (Voz SDK on the iPad, preferred), 'hub' (desertant
+  // CLI on this computer) or 'off'. In auto mode the hub CLI is the fallback when the iPad cannot.
+  const voiceWant = () => process.env.RIFFPAD_VOICE || cfg.voice || 'auto';
   const voiceMode = () => {
-    const want = process.env.RIFFPAD_VOICE || cfg.voice || 'auto';
+    const want = voiceWant();
     if (want === 'off') return 'off';
-    if (want === 'browser') return vozBrowserAvailable() ? 'browser' : 'hub';
-    if (want === 'hub' || vozBin) return 'hub';
+    if (want === 'hub') return 'hub';
     return vozBrowserAvailable() ? 'browser' : 'hub';
   };
+  const hubFallback = () => voiceWant() === 'auto' && !!vozBin;
   const voiceReady = () => { const m = voiceMode(); return m === 'browser' || (m === 'hub' && !!vozBin); };
   // A transcript made on the iPad, checked and put in the same shape as the CLI's.
   const clientTranscript = (t) => {
@@ -242,7 +244,7 @@ export function startHub() {
         const p = pendingCtl.get(m.id); pendingCtl.delete(m.id); clearTimeout(p.timer); p.resolve(m);
       }
     });
-    ws.send(JSON.stringify({ type: 'hello', version: webVersion() }));
+    ws.send(JSON.stringify({ type: 'hello', version: webVersion(), voice: voiceMode() }));
     ws.send(JSON.stringify({ type: 'items', items: state.items.map(publicItem) }));
     ws.send(JSON.stringify(waitingMsg()));
     ws.send(JSON.stringify({ type: 'activity', entries: state.activity }));
@@ -417,11 +419,12 @@ export function startHub() {
       // Tablet uploads a voice note; voz turns it into text with word timings.
       if (req.method === 'POST' && p === '/api/transcribe') {
         const b = await readJson(req);
-        const mode = voiceMode();
+        // `viaHub`: the iPad tried and could not (no memory, download failed): use the CLI here, in auto mode.
+        const mode = b.viaHub && voiceMode() === 'browser' && hubFallback() ? 'hub' : voiceMode();
         if (mode === 'off') return send(res, 501, { error: 'Voice notes are turned off (riffpad config voice auto)' });
         // The iPad transcribes when this computer cannot (or is told not to): it asks first, gets
         // `browser: true`, transcribes, and posts the clip again with its transcript.
-        if (mode === 'browser' && !b.transcript) return send(res, 501, { error: 'Transcribe on the iPad', browser: true });
+        if (mode === 'browser' && !b.transcript) return send(res, 501, { error: b.viaHub ? 'The iPad could not transcribe, and this computer has no desertant CLI to fall back on' : 'Transcribe on the iPad', browser: !b.viaHub, hubFallback: hubFallback() });
         if (mode === 'hub' && !vozBin) return send(res, 501, { error: 'desertant is not installed on the hub machine' });
         if (!b.audio) return send(res, 400, { error: 'audio (data URL) required' });
         const mime = (/^data:([^;,]+)/.exec(b.audio) || [])[1] || b.mime || 'audio/mp4';

@@ -59,7 +59,7 @@ def api(method, path, body=None, token=None):
 
 def start_hub():
     shutil.rmtree(HOME, ignore_errors=True); HOME.mkdir(parents=True)
-    env = {**os.environ, 'RIFFPAD_HOME': str(HOME), 'RIFFPAD_PORT': str(PORT), 'RIFFPAD_NO_HTTPS': '1'}
+    env = {**os.environ, 'RIFFPAD_HOME': str(HOME), 'RIFFPAD_PORT': str(PORT), 'RIFFPAD_NO_HTTPS': '1', 'RIFFPAD_VOICE': 'hub'}
     hub = subprocess.Popen([shutil.which('node'), str(ROOT / 'bin/riffpad.js'), 'serve'], env=env, stdout=subprocess.DEVNULL, stderr=open(OUT / 'hub.log', 'w'))
     for _ in range(100):
         try: urllib.request.urlopen(BASE + '/api/status', timeout=1)

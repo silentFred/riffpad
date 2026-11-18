@@ -59,7 +59,7 @@ function connect() {
     if (m.type === 'hello') {
       // Reload when the web app on the hub is newer than the one running here.
       if (webVersion && m.version !== webVersion) { location.reload(); return; }
-      webVersion = m.version;
+      webVersion = m.version; voiceSide = m.voice || null;
       ws.send(JSON.stringify({ type: 'hello', info: deviceInfo() }));
     } else if (m.type === 'control') {
       handleControl(m.id, m.cmd || {});
@@ -420,7 +420,7 @@ const origOpen = open;
 setInterval(() => { if (pendingOpen && items.some((i) => i.id === pendingOpen)) { origOpen(pendingOpen); pendingOpen = null; } }, 150);
 
 // ---------- voice notes (recorded here; Desert Ant voz transcribes on the hub, or here when the hub cannot) ----------
-let rec = null;
+let rec = null, voiceSide = null;   // 'browser': this iPad transcribes (the hub says so in its hello)
 const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function renderChips() {
   const box = $('#voice-chips'); box.innerHTML = '';
@@ -452,6 +452,8 @@ async function startRec() {
   const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
   const buf = new Uint8Array(an.fftSize);
   rec = { mr, stream, chunks, ctx, itemId: currentId, startedAt: Date.now() };
+  // Load the voice model while the user talks, so the transcript is quick when they stop.
+  if (voiceSide === 'browser') import('/app/voz.js').then((v) => v.loadVoz()).catch(() => {});
   const mic = $('#mic'); mic.classList.add('rec'); mic.setAttribute('aria-label', 'Stop recording');
   const tick = () => {
     if (!rec) return;
@@ -487,9 +489,18 @@ async function transcribeClip(blob, itemId, startedAt) {
       const stage = (text) => { clip.stage = text; if (itemId === currentId) renderChips(); };
       voz.onVozProgress((p) => { if (clip.pending && p.stage === 'model') stage('Getting the voice model (first time only)…'); if (clip.pending && p.stage === 'ready') stage('Transcribing…'); });
       stage('Starting voice recognition…');
-      const transcript = await voz.transcribeLocal(blob);
-      delete clip.stage;
-      r = await post({ audio, transcript }); j = await r.json();
+      const canFallBack = j.hubFallback;
+      try {
+        const transcript = await voz.transcribeLocal(blob);
+        delete clip.stage;
+        r = await post({ audio, transcript }); j = await r.json();
+      } catch (e) {
+        // This iPad could not do it (memory, download, an old browser): let the computer try.
+        if (!canFallBack) throw e;
+        console.warn('voice: iPad transcription failed, using the hub', e);
+        stage('Transcribing on your computer…');
+        r = await post({ audio, viaHub: true }); j = await r.json(); delete clip.stage;
+      }
     }
     if (!r.ok) throw new Error(j.error || r.status);
     Object.assign(clip, { id: j.id, text: j.text, durationSec: j.durationSec, words: j.words, sentences: j.sentences, audioPath: j.audioPath, audioUrl: j.audioUrl });

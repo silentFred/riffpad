@@ -58,10 +58,10 @@ Tap the mic, talk while you draw, tap again. Your words are turned into text on 
 
 The speech recognition is [Desert Ant Voz](https://desertant.com), and it runs in one of two places:
 
-- **On your computer**, if the Desert Ant CLI is installed there ([desertant.com](https://desertant.com)). This is the fast path, and it asks nothing of the iPad.
-- **On the iPad itself**, if it is not. Nothing to install: the iPad downloads a voice model of about 350 MB the first time you record, then keeps it. Expect the first note to take a minute. This path needs a recent iPad with plenty of memory, and it is slower without WebGPU.
+- **On the iPad itself.** This is the default, and there is nothing to install: the iPad downloads a voice model of about 350 MB the first time you record, then keeps it. Expect that first note to take a minute. After that the model loads while you talk.
+- **On your computer**, as the backup. If your iPad cannot run the model (an older iPad, not enough memory) and the Desert Ant CLI is installed on your computer ([desertant.com](https://desertant.com)), riffpad quietly uses that instead.
 
-riffpad picks for you. `riffpad doctor` tells you which one you have, and `riffpad config voice` lets you force one or turn voice off.
+`riffpad doctor` tells you what you have, and `riffpad config voice` lets you force one side or turn voice off.
 
 One thing is needed either way: **HTTPS**, because Safari only opens the microphone on secure pages. riffpad makes its own local certificate. You trust it once on the iPad:
   1. On the iPad, open `http://<your-computer>:7420/ca.crt` and allow the download.
