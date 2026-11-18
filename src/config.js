@@ -19,6 +19,7 @@ export const SETTINGS = {
   autoArchiveDays: { env: 'RIFFPAD_AUTO_ARCHIVE_DAYS', type: 'number', default: 7, help: 'Archive untouched items after this many days (0 = never)' },
   compressModels: { env: 'RIFFPAD_NO_COMPRESS', type: 'boolean', default: true, invert: true, help: 'Compress large GLB models before they go to the iPad' },
   codexWake: { env: 'RIFFPAD_CODEX_WAKE', type: 'boolean', default: true, help: 'Wake an idle Codex chat when a Send is queued for it' },
+  voice: { env: 'RIFFPAD_VOICE', type: 'string', default: 'auto', choices: ['auto', 'hub', 'browser', 'off'], help: 'Where voice notes are transcribed: auto (this computer if the Desert Ant CLI is here, else the iPad), hub, browser or off' },
   claudeConfigDir: { env: 'RIFFPAD_CLAUDE_CONFIG_DIR', type: 'string', default: null, help: 'Claude Code config folder for riff agents (to pick an account)' },
   claudeBin: { env: 'RIFFPAD_CLAUDE_BIN', type: 'string', default: 'claude', help: 'Claude Code CLI, for riff agents' },
   codexBin: { env: 'RIFFPAD_CODEX_BIN', type: 'string', default: 'codex', help: 'Codex CLI, for delivery into Codex chats' },
@@ -30,6 +31,7 @@ export function parseSetting(key, raw) {
   const def = SETTINGS[key]; if (!def) throw new Error(`Unknown setting "${key}". Run "riffpad config" to see them all.`);
   if (def.type === 'number') { const n = Number(raw); if (!Number.isFinite(n) || n < 0) throw new Error(`${key} needs a number`); return n; }
   if (def.type === 'boolean') { if (/^(1|true|on|yes)$/i.test(raw)) return true; if (/^(0|false|off|no)$/i.test(raw)) return false; throw new Error(`${key} needs on or off`); }
+  if (def.choices && !def.choices.includes(String(raw))) throw new Error(`${key} needs one of: ${def.choices.join(', ')}`);
   return String(raw);
 }
 export function writeSetting(key, value) {

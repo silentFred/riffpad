@@ -10,7 +10,7 @@ import https from 'node:https';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { ensureTls, CA_CRT } from './tls.js';
-import { SHAPES_DIR, LITERT_WASM_DIR, SHAPES_BUNDLE, shapesAvailable, ensureShapesBundle, warmCompression, serveCompressed, modelFile } from './assets.js';
+import { SHAPES_DIR, LITERT_WASM_DIR, SHAPES_BUNDLE, shapesAvailable, ensureShapesBundle, warmCompression, serveCompressed, modelFile, VOZ_DIR, VOZ_BUNDLE_DIR, ORT_DIR, vozBrowserAvailable, ensureVozBundle } from './assets.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -184,6 +184,28 @@ export function startHub() {
   // ---------- transcription (Desert Ant voz, run as a CLI) ----------
   const vozBin = [process.env.RIFFPAD_DESERTANT, 'desertant', path.join(os.homedir(), '.local/bin/desertant')].filter(Boolean)
     .find((b) => b.includes('/') ? fs.existsSync(b) : process.env.PATH?.split(':').some((d) => fs.existsSync(path.join(d, b))));
+  // Where a voice note is transcribed: 'hub' (desertant CLI here), 'browser' (Voz SDK on the iPad) or 'off'.
+  const voiceMode = () => {
+    const want = process.env.RIFFPAD_VOICE || cfg.voice || 'auto';
+    if (want === 'off') return 'off';
+    if (want === 'browser') return vozBrowserAvailable() ? 'browser' : 'hub';
+    if (want === 'hub' || vozBin) return 'hub';
+    return vozBrowserAvailable() ? 'browser' : 'hub';
+  };
+  const voiceReady = () => { const m = voiceMode(); return m === 'browser' || (m === 'hub' && !!vozBin); };
+  // A transcript made on the iPad, checked and put in the same shape as the CLI's.
+  const clientTranscript = (t) => {
+    if (!t || typeof t.text !== 'string' || t.text.length > 20000 || !Array.isArray(t.words) || t.words.length > 20000) throw Object.assign(new Error('Invalid transcript'), { status: 400 });
+    const words = t.words.map((w) => ({ text: String(w.text ?? '').slice(0, 80), start: Number(w.start), end: Number(w.end) })).filter((w) => w.text && Number.isFinite(w.start) && Number.isFinite(w.end) && w.end >= w.start);
+    const sentences = []; let cur = null;
+    for (const w of words) {
+      if (!cur) cur = { start: w.start, end: w.end, text: w.text }; else { cur.end = w.end; cur.text += ' ' + w.text; }
+      if (/[.!?…]["')\]]?$/.test(w.text)) { sentences.push(cur); cur = null; }
+    }
+    if (cur) sentences.push(cur);
+    const durationSec = Number.isFinite(Number(t.durationSec)) ? Number(t.durationSec) : (words.at(-1)?.end ?? 0);
+    return { text: t.text, words, sentences, durationSec };
+  };
   let vozQueue = Promise.resolve();
   const transcribe = (file) => {
     const run = () => new Promise((resolve, reject) => {
@@ -360,6 +382,20 @@ export function startHub() {
         if (!f) return send(res, 404, 'nf');
         return serveCompressed(req, res, f, f.endsWith('.wasm') ? 'application/wasm' : MIME['.js']);
       }
+      // In-browser voice transcription (Desert Ant Voz SDK; see scripts/build-voz.mjs).
+      if (req.method === 'GET' && p.startsWith('/vendor/voz/')) {
+        if (!vozBrowserAvailable()) return send(res, 404, 'voz SDK not installed');
+        const name = p.slice('/vendor/voz/'.length);
+        if (name === 'VozWeb.wasm') return serveCompressed(req, res, path.join(VOZ_DIR, name), 'application/wasm');
+        const f = (await ensureVozBundle()) && /^[\w.-]+\.js$/.test(name) ? safeJoin(VOZ_BUNDLE_DIR, name) : null;
+        if (!f) return send(res, 404, 'nf');
+        return serveCompressed(req, res, f, MIME['.js']);
+      }
+      if (req.method === 'GET' && p.startsWith('/vendor/ort/')) {
+        const f = vozBrowserAvailable() && /^[\w.-]+\.(wasm|mjs)$/.test(p.slice('/vendor/ort/'.length)) ? safeJoin(ORT_DIR, p.slice('/vendor/ort/'.length)) : null;
+        if (!f) return send(res, 404, 'nf');
+        return serveCompressed(req, res, f, f.endsWith('.wasm') ? 'application/wasm' : MIME['.js']);
+      }
       if (req.method === 'GET' && p.startsWith('/vendor/da-model/shapes/')) {
         try { return serveFile(res, await modelFile(p.slice('/vendor/da-model/shapes/'.length)), { 'cache-control': 'public, max-age=604800' }); }
         catch (e) { return send(res, e.status || 502, String(e.message)); }
@@ -373,15 +409,20 @@ export function startHub() {
         return f ? serveFile(res, f, { 'cache-control': 'private, max-age=31536000, immutable' }) : send(res, 404, 'nf');
       }
       if (req.method === 'GET' && p === '/api/status') {
-        return send(res, 200, { ok: true, pid: process.pid, clients: wss.clients.size, items: state.items.length, pendingFeedback: pendingFeedback().length, urls: reachableAddresses(cfg.port), links: links(), voz: !!vozBin, shapes: shapesAvailable() });
+        return send(res, 200, { ok: true, pid: process.pid, clients: wss.clients.size, items: state.items.length, pendingFeedback: pendingFeedback().length, urls: reachableAddresses(cfg.port), links: links(), voz: voiceReady(), voice: voiceMode(), shapes: shapesAvailable() });
       }
       if (req.method === 'GET' && p === '/api/links') {
-        return send(res, 200, { links: links().map((l) => ({ ...l, httpsWithToken: l.https && `${l.https}/?t=${cfg.token}` })), caUrl: secure ? '/ca.crt' : null, voz: !!vozBin });
+        return send(res, 200, { links: links().map((l) => ({ ...l, httpsWithToken: l.https && `${l.https}/?t=${cfg.token}` })), caUrl: secure ? '/ca.crt' : null, voz: voiceReady(), voice: voiceMode() });
       }
       // Tablet uploads a voice note; voz turns it into text with word timings.
       if (req.method === 'POST' && p === '/api/transcribe') {
-        if (!vozBin) return send(res, 501, { error: 'desertant is not installed on the hub machine' });
         const b = await readJson(req);
+        const mode = voiceMode();
+        if (mode === 'off') return send(res, 501, { error: 'Voice notes are turned off (riffpad config voice auto)' });
+        // The iPad transcribes when this computer cannot (or is told not to): it asks first, gets
+        // `browser: true`, transcribes, and posts the clip again with its transcript.
+        if (mode === 'browser' && !b.transcript) return send(res, 501, { error: 'Transcribe on the iPad', browser: true });
+        if (mode === 'hub' && !vozBin) return send(res, 501, { error: 'desertant is not installed on the hub machine' });
         if (!b.audio) return send(res, 400, { error: 'audio (data URL) required' });
         const mime = (/^data:([^;,]+)/.exec(b.audio) || [])[1] || b.mime || 'audio/mp4';
         const ext = { 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mpeg': 'mp3', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }[mime.split(';')[0]] || 'm4a';
@@ -389,12 +430,13 @@ export function startHub() {
         const name = storeData(id, ext, decodeData(b.audio));
         const file = path.join(FILES_DIR, name);
         const t0 = Date.now();
-        const r = await transcribe(file);
+        let r; try { r = mode === 'browser' ? clientTranscript(b.transcript) : await transcribe(file); }
+        catch (e) { if (e.status === 400) { fs.rmSync(file, { force: true }); return send(res, 400, { error: e.message }); } throw e; }
         return send(res, 200, {
           id, audioUrl: `/files/${name}`, audioPath: file, text: (r.text || '').trim(), durationSec: r.durationSec,
           words: (r.words || []).map((w) => [Math.round(w.start * 100) / 100, Math.round(w.end * 100) / 100, w.text]),
           sentences: (r.sentences || []).map((x) => [Math.round(x.start * 100) / 100, Math.round(x.end * 100) / 100, x.text]),
-          ms: Date.now() - t0,
+          ms: mode === 'browser' ? Math.round(Number(b.transcript.ms) || 0) : Date.now() - t0, by: mode,
         });
       }
       // Public agent progress, independent of feedback consumption or item focus.

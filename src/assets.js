@@ -18,6 +18,19 @@ export const LITERT_WASM_DIR = path.join(NM, '@litertjs', 'core', 'wasm');
 export const SHAPES_BUNDLE = path.join(ROOT, 'dist', 'shapes', 'shapes.js');
 const HF = 'https://huggingface.co/desert-ant-labs/shapes/resolve/v1.0.0/';
 
+// In-browser voice transcription (Desert Ant Voz + ONNX Runtime Web), both optional installs.
+export const VOZ_DIR = path.join(NM, '@desert-ant-labs', 'voz', 'dist');
+export const VOZ_BUNDLE_DIR = path.join(ROOT, 'dist', 'voz');
+export const ORT_DIR = path.join(NM, 'onnxruntime-web', 'dist');
+export const vozBrowserAvailable = () => fs.existsSync(path.join(VOZ_DIR, 'VozWeb.wasm')) && fs.existsSync(ORT_DIR);
+let buildingVoz = null;
+export function ensureVozBundle() {
+  if (fs.existsSync(path.join(VOZ_BUNDLE_DIR, 'voz.js'))) return Promise.resolve(true);
+  buildingVoz ||= import('../scripts/build-voz.mjs').then((m) => m.buildVoz({ quiet: true })).then(() => true)
+    .catch((e) => { console.error('riffpad: voz bundle failed:', e.message); buildingVoz = null; return false; });
+  return buildingVoz;
+}
+
 export const shapesAvailable = () => fs.existsSync(path.join(SHAPES_DIR, 'ShapesWeb.wasm'));
 
 // Build the browser bundle if it is missing (first run after npm install).

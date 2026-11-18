@@ -54,18 +54,22 @@ The **Agent** button shows what the agent asked for and what it is doing right n
 
 ## Voice notes
 
-Tap the mic, talk while you draw, tap again. Your words are transcribed on your own computer and sent with your marks. The agent even gets the timing, so "make *this* bigger" lands on the stroke you were drawing when you said it.
+Tap the mic, talk while you draw, tap again. Your words are turned into text on your own devices and sent with your marks. The agent even gets the timing, so "make *this* bigger" lands on the stroke you were drawing when you said it.
 
-Voice needs two extra things, both optional:
+The speech recognition is [Desert Ant Voz](https://desertant.com), and it runs in one of two places:
 
-- **The Desert Ant CLI** on your computer, for the transcription. Install it from [desertant.com](https://desertant.com). `riffpad doctor` tells you whether riffpad found it.
-- **HTTPS**, because Safari only opens the microphone on secure pages. riffpad makes its own local certificate. You trust it once on the iPad:
+- **On your computer**, if the Desert Ant CLI is installed there ([desertant.com](https://desertant.com)). This is the fast path, and it asks nothing of the iPad.
+- **On the iPad itself**, if it is not. Nothing to install: the iPad downloads a voice model of about 350 MB the first time you record, then keeps it. Expect the first note to take a minute. This path needs a recent iPad with plenty of memory, and it is slower without WebGPU.
+
+riffpad picks for you. `riffpad doctor` tells you which one you have, and `riffpad config voice` lets you force one or turn voice off.
+
+One thing is needed either way: **HTTPS**, because Safari only opens the microphone on secure pages. riffpad makes its own local certificate. You trust it once on the iPad:
   1. On the iPad, open `http://<your-computer>:7420/ca.crt` and allow the download.
   2. Settings > **Profile Downloaded** > Install.
   3. Settings > General > About > **Certificate Trust Settings** > turn on *riffpad local CA*.
   4. Ask your agent for the HTTPS link (`riffpad_connect`) and add that one to the Home Screen.
 
-Everything else works without these.
+Everything else works without this.
 
 ## Clean shapes
 
@@ -120,4 +124,4 @@ Read [SECURITY.md](SECURITY.md) before you turn on riff agents, because they let
 
 riffpad itself is [MIT](LICENSE).
 
-Two optional parts come from [Desert Ant Labs](https://desertant.com) and have their own licence, the Desert Ant Labs Source-Available License ([license.desertant.com](https://license.desertant.com)): the Shapes model that cleans up your strokes, and the `desertant` CLI that transcribes voice notes. In short, they are free below 100,000 monthly active devices and need the credit that riffpad shows in its sidebar. Shapes makes a licence check when it loads (an install ID, the app ID and the platform, never what you draw). riffpad does not ship either of them: npm installs Shapes and builds it on your computer, and you install the CLI yourself. To leave Shapes out, remove `@desert-ant-labs/shapes` from `package.json`.
+The optional parts from [Desert Ant Labs](https://desertant.com) have their own licence, the Desert Ant Labs Source-Available License ([license.desertant.com](https://license.desertant.com)): the Shapes model that cleans up your strokes, and Voz for voice notes (the `desertant` CLI, or the Voz SDK in the browser). In short, they are free below 100,000 monthly active devices and need the credit that riffpad shows in its sidebar. The browser SDKs make a licence check when they load (an install ID, the app ID and the platform, never what you draw or say). riffpad does not ship any of this: npm installs the SDKs and builds them on your computer, the models are downloaded on first use, and you install the CLI yourself. To leave them out, remove `@desert-ant-labs/shapes`, `@desert-ant-labs/voz` and `onnxruntime-web` from `package.json`.

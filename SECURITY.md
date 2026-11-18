@@ -26,6 +26,7 @@ Notes are passed to other programs as arguments, never through a shell, and the 
 Images, models, voice clips and transcripts stay on your computer in `~/.riffpad/`. riffpad sends nothing to a server of its own. Two parts talk to the outside:
 
 - The Shapes model is downloaded once, and its SDK makes a licence check when it loads (an install ID, the app ID and the platform, never what you draw).
+- When voice notes are transcribed on the iPad, the iPad downloads the Voz model from Hugging Face once, and that SDK makes the same kind of licence check. The audio itself is transcribed on the iPad and saved on your computer. It goes nowhere else.
 - Whatever your agent does with the feedback is up to that agent and its provider.
 
 ## Reporting a problem

@@ -419,7 +419,7 @@ const origOpen = open;
 // Open a thread the user just created once the hub echoes it back.
 setInterval(() => { if (pendingOpen && items.some((i) => i.id === pendingOpen)) { origOpen(pendingOpen); pendingOpen = null; } }, 150);
 
-// ---------- voice notes (recorded here, transcribed by Desert Ant voz on the hub) ----------
+// ---------- voice notes (recorded here; Desert Ant voz transcribes on the hub, or here when the hub cannot) ----------
 let rec = null;
 const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function renderChips() {
@@ -429,7 +429,7 @@ function renderChips() {
   for (const c of clips) {
     const el = document.createElement('div'); el.className = 'vchip' + (c.pending ? ' pending' : '');
     el.innerHTML = '<svg><use href="#i-wave"/></svg><span></span><em></em>';
-    el.querySelector('span').textContent = c.pending ? 'Transcribing…' : (c.text || '(no speech found)');
+    el.querySelector('span').textContent = c.pending ? (c.stage || 'Transcribing…') : (c.text || '(no speech found)');
     el.querySelector('em').textContent = c.durationSec ? fmtTime(c.durationSec * 1000) : '';
     if (!c.pending) {
       const x = document.createElement('button'); x.innerHTML = '<svg><use href="#i-xmark"/></svg>'; x.title = 'Remove voice note';
@@ -479,8 +479,19 @@ async function transcribeClip(blob, itemId, startedAt) {
   d.voice = [...(d.voice || []), clip]; renderChips();
   $('#mic').classList.add('busy');
   try {
-    const r = await fetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audio: await fileB64(blob) }) });
-    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    const audio = await fileB64(blob), post = (body) => fetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    let r = await post({ audio }), j = await r.json();
+    if (r.status === 501 && j.browser) {
+      // The hub cannot transcribe: do it here, then hand the clip and its transcript to the hub.
+      const voz = await import('/app/voz.js');
+      const stage = (text) => { clip.stage = text; if (itemId === currentId) renderChips(); };
+      voz.onVozProgress((p) => { if (clip.pending && p.stage === 'model') stage('Getting the voice model (first time only)…'); if (clip.pending && p.stage === 'ready') stage('Transcribing…'); });
+      stage('Starting voice recognition…');
+      const transcript = await voz.transcribeLocal(blob);
+      delete clip.stage;
+      r = await post({ audio, transcript }); j = await r.json();
+    }
+    if (!r.ok) throw new Error(j.error || r.status);
     Object.assign(clip, { id: j.id, text: j.text, durationSec: j.durationSec, words: j.words, sentences: j.sentences, audioPath: j.audioPath, audioUrl: j.audioUrl });
     delete clip.pending;
     if (j.text) {

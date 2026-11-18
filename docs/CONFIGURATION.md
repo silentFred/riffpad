@@ -22,6 +22,7 @@ Settings are saved in `~/.riffpad/config.json`. Each one also has an environment
 | `autoArchiveDays` | `RIFFPAD_AUTO_ARCHIVE_DAYS` | `7` | Items you have not touched for this many days move to the archive. `0` turns this off. Nothing is deleted. |
 | `compressModels` | `RIFFPAD_NO_COMPRESS=1` turns it off | on | Compress GLB models over 4 MB before they go to the iPad |
 | `codexWake` | `RIFFPAD_CODEX_WAKE=0` turns it off | on | Wake an idle Codex chat when a Send is queued for it |
+| `voice` | `RIFFPAD_VOICE` | `auto` | Where voice notes become text. `auto`: on this computer if the Desert Ant CLI is here, otherwise on the iPad. `hub` and `browser` force one side. `off` turns voice notes off. |
 | `claudeConfigDir` | `RIFFPAD_CLAUDE_CONFIG_DIR` | not set | Claude Code config folder that riff agents use. Set it to choose a Claude account. |
 | `claudeBin` | `RIFFPAD_CLAUDE_BIN` | `claude` | Claude Code CLI, for riff agents |
 | `codexBin` | `RIFFPAD_CODEX_BIN` | `codex` | Codex CLI, for delivery into Codex chats |
@@ -45,7 +46,7 @@ Two more variables are for special cases and have no saved setting:
 | `state.json` | The board: items, feedback, agent activity |
 | `files/` | Images, models, annotated snapshots and voice clips |
 | `tls/` | The local certificate authority and server certificate |
-| `models/`, `cache/` | The downloaded Shapes model and compressed assets |
+| `models/`, `cache/` | The downloaded Shapes model and compressed assets. (The voice model for in-browser transcription lives in the iPad's browser cache, not here.) |
 | `hub.log` | The hub's log. Look here first when something does not start. |
 
 ## The access token

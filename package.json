@@ -8,9 +8,10 @@
     "mcp": "node bin/riffpad.js",
     "url": "node bin/riffpad.js url",
     "build:shapes": "node scripts/build-shapes.mjs",
-    "postinstall": "node scripts/build-shapes.mjs || true",
+    "postinstall": "node scripts/build-shapes.mjs || true; node scripts/build-voz.mjs || true",
     "test": "node test/run.mjs",
-    "test:browsers": "playwright install chromium"
+    "test:browsers": "playwright install chromium",
+    "build:voz": "node scripts/build-voz.mjs"
   },
   "keywords": [
     "3d",
@@ -32,6 +33,7 @@
   "type": "module",
   "dependencies": {
     "@desert-ant-labs/shapes": "^4.3.0",
+    "@desert-ant-labs/voz": "^4.3.0",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
@@ -39,6 +41,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "esbuild": "^0.28.2",
     "meshoptimizer": "^1.3.0",
+    "onnxruntime-web": "^1.31.1",
     "qrcode": "^1.5.4",
     "three": "^0.187.0",
     "three-mesh-bvh": "^0.9.18",

@@ -41,9 +41,12 @@ export async function start({ quiet = false } = {}) {
 }
 export async function stop() {
   const cfg = loadConfig();
-  try { await fetch(`http://127.0.0.1:${cfg.port}/api/shutdown`, { method: 'POST', headers: { 'x-riffpad-token': cfg.token } }); console.log('stopped'); return true; } catch { console.log('not running'); return false; }
+  try { await fetch(`http://127.0.0.1:${cfg.port}/api/shutdown`, { method: 'POST', headers: { 'x-riffpad-token': cfg.token } }); } catch { console.log('not running'); return false; }
+  // Wait until the port is free, so a start (or a test) right after this never meets the old hub.
+  for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${cfg.port}/api/status`, { signal: AbortSignal.timeout(300) }); } catch { break; } await new Promise((r) => setTimeout(r, 100)); }
+  console.log('stopped'); return true;
 }
-export async function restart() { if (await stop()) await new Promise((r) => setTimeout(r, 700)); await start(); }
+export async function restart() { await stop(); await start(); }
 
 export async function url() {
   const cfg = loadConfig(), s = await status(cfg), QR = (await import('qrcode')).default;
@@ -67,8 +70,12 @@ export async function doctor() {
   add(!https ? 'warn' : openssl ? 'ok' : 'warn', !https ? 'HTTPS is off' : openssl ? 'HTTPS ready (openssl found)' : 'openssl not found', https && openssl ? '' : 'The iPad microphone needs HTTPS. Without it, everything but voice notes works.');
   const shapes = fs.existsSync(path.join(ROOT, 'dist', 'shapes'));
   add(shapes ? 'ok' : 'warn', shapes ? 'Shape snapping bundle built' : 'Shape snapping bundle missing', shapes ? '' : 'npm run build:shapes   (optional: hold the Pencil still to snap a stroke)');
-  const voz = which(process.env.RIFFPAD_DESERTANT || 'desertant');
-  add(voz ? 'ok' : 'info', voz ? 'Voice notes ready (desertant found)' : 'Voice notes off', voz ? '' : 'Optional. Install the Desert Ant CLI (https://desertant.com) to transcribe voice notes on this computer.');
+  const voz = which(process.env.RIFFPAD_DESERTANT || 'desertant'), voice = process.env.RIFFPAD_VOICE || 'auto';
+  const inBrowser = fs.existsSync(path.join(ROOT, 'node_modules', '@desert-ant-labs', 'voz')) && fs.existsSync(path.join(ROOT, 'node_modules', 'onnxruntime-web'));
+  if (voice === 'off') add('info', 'Voice notes are turned off', 'riffpad config voice auto');
+  else if (voz && voice !== 'browser') add('ok', 'Voice notes ready: transcribed on this computer (desertant found)', '');
+  else if (inBrowser && voice !== 'hub') add('ok', 'Voice notes ready: transcribed on the iPad', voz ? '' : 'The iPad downloads a 350 MB voice model the first time. Install the Desert Ant CLI (https://desertant.com) to transcribe on this computer instead: it is faster and easier on the iPad.');
+  else add('info', 'Voice notes off', 'Optional. Install the Desert Ant CLI (https://desertant.com), or run npm install to get the in-browser voice model.');
   const claude = which(process.env.RIFFPAD_CLAUDE_BIN || 'claude'), codex = which(process.env.RIFFPAD_CODEX_BIN || 'codex');
   add(claude ? 'ok' : 'info', claude ? 'Claude Code found' : 'Claude Code not found', claude ? '' : 'Optional. Needed only for riff agents.');
   add(codex ? 'ok' : 'info', codex ? 'Codex found' : 'Codex not found', codex ? '' : 'Optional. Needed only to deliver Sends into Codex chats.');
