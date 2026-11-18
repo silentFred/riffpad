@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inclusive+Sans:ital,wght@0,300..700;1,300..700&family=JetBrains+Mono:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+  /* Desert Ant Labs look: cream paper, near-black ink, Inclusive Sans display, JetBrains Mono text. */
+  :root { --paper: #FBFAF4; --ink: #0E1113; --muted: #57606A; --line: rgba(14,17,19,.12); --sand: #D9D3C3; --accent: #DC6E45; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); }
+  body { font: 400 17px/1.6 "JetBrains Mono", ui-monospace, monospace; -webkit-font-smoothing: antialiased; }
+  .display { font-family: "Inclusive Sans", "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
+  .eyebrow { font: 500 13px/1 "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .abs { position: absolute; will-change: transform, opacity; }
+
+  .brandmark { display: inline-flex; align-items: center; gap: 11px; font: 600 25px/1 "Inclusive Sans", sans-serif; letter-spacing: -.04em; color: var(--ink); }
+  .brandmark svg { width: 32px; height: 30px; flex: none; }
+  .brandmark.big { gap: 16px; font-size: 40px; } .brandmark.big svg { width: 50px; height: 48px; }
+  #brand { left: 96px; top: 60px; }
+  #rec { position: absolute; inset: 0; }
+  #rec { background: #F2F2F7; }
+  #recbar { position: absolute; left: 0; top: 0; width: 100%; height: 74px; display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; }
+  #recbar i { width: 11px; height: 11px; border-radius: 50%; background: #E5484D; }
+  #recimg { position: absolute; left: 0; top: 74px; width: 1152px; height: 790px; }
+
+  #title { left: 160px; top: 330px; width: 1500px; }
+  #title h1 { margin: 22px 0 28px; font-size: 150px; line-height: .95; letter-spacing: -.06em; }
+  #title p { margin: 0; font-size: 24px; max-width: 980px; color: var(--ink); }
+
+  #tablet { left: 690px; top: 96px; width: 1176px; height: 888px; border-radius: 46px; background: var(--sand); box-shadow: 0 40px 90px rgba(14,17,19,.16), 0 2px 6px rgba(14,17,19,.06); transform-origin: 50% 50%; }
+  #screen { position: absolute; left: 12px; top: 12px; width: 1152px; height: 864px; border-radius: 34px; overflow: hidden; background: #fff; }
+  #app { position: absolute; left: 0; top: 0; width: 1366px; height: 1024px; border: 0; transform: scale(.84334); transform-origin: 0 0; }
+
+  #col { left: 96px; top: 0; width: 460px; height: 1080px; display: flex; flex-direction: column; justify-content: center; }
+  #col h2 { margin: 18px 0 22px; font-size: 50px; line-height: 1.02; letter-spacing: -.045em; }
+  #col p { margin: 0 0 30px; font-size: 17px; color: var(--ink); }
+  #col .stats { display: flex; gap: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
+  #col .stat b { display: block; font: 600 40px/1 "Inclusive Sans", sans-serif; letter-spacing: -.03em; margin-bottom: 10px; }
+  #col .stat span { font: 500 11px/1.35 "JetBrains Mono", monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); display: block; max-width: 170px; }
+
+  #quote { left: 96px; top: 742px; width: 520px; }
+  #quote .q { margin-top: 14px; font: 600 32px/1.15 "Inclusive Sans", sans-serif; letter-spacing: -.025em; }
+  #quote .q::before { content: "“"; } #quote .q::after { content: "”"; }
+  #pencil { left: 0; top: 0; width: 26px; height: 520px; transform-origin: 13px 0; pointer-events: none; filter: drop-shadow(10px 18px 14px rgba(14,17,19,.22)); }
+  #tap { left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(14,17,19,.16); border: 2px solid rgba(14,17,19,.35); }
+
+  #end { left: 0; top: 0; width: 1920px; height: 1080px; background: var(--paper); display: flex; flex-direction: column; justify-content: center; padding-left: 160px; }
+  #end h1 { margin: 0 0 26px; font-size: 168px; line-height: .9; letter-spacing: -.065em; }
+  #end p { margin: 0 0 56px; font-size: 26px; }
+  #end .built { display: flex; align-items: center; gap: 28px; padding-top: 30px; border-top: 1px solid var(--line); width: 1100px; }
+  #end .built .who { font: 600 30px/1 "Inclusive Sans", sans-serif; letter-spacing: -.02em; display: flex; gap: 12px; align-items: center; }
+  #end .pill { font: 500 14px/1 "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; border: 1.5px solid var(--ink); border-radius: 10px; padding: 11px 16px; }
+  #end .url { margin-top: 40px; font-size: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div id="brand" class="abs brandmark"><svg viewBox="0 0 40 38" aria-hidden="true"><rect width="40" height="38" rx="9" fill="#0E1113" fill-opacity=".1"/><path fill="#0E1113" d="M17.9 7.5H22.1V30.5H17.9Z M22.1 16.72H26.3V21.15H22.1Z M13.7 16.72H17.9V21.15H13.7Z M26.3 12.43H30.5V16.85H26.3Z M9.5 12.43H13.7V16.85H9.5Z M26.3 21.15H30.5V25.57H26.3Z M9.5 21.15H13.7V25.57H9.5Z"/></svg><span>Desert Ant Labs</span></div>
+
+  <div id="title" class="abs">
+    <div class="eyebrow">Use case · riffpad</div>
+    <h1 class="display">Riff with<br>your agent.</h1>
+    <p>Draw, talk and point at 3D on your iPad. Your agent sees exactly what you mean.</p>
+  </div>
+
+  <div id="col" class="abs"></div>
+
+  <div id="tablet" class="abs"><div id="screen"><iframe id="app" src="APP_URL"></iframe><div id="rec"><div id="recbar"><i></i><span class="eyebrow">Screen recording · iPad Pro · Safari</span></div><img id="recimg" alt=""></div></div></div>
+
+  <div id="quote" class="abs"><div class="eyebrow">Voz transcript · live</div><div class="q"></div></div>
+  <svg id="pencil" class="abs" viewBox="0 0 26 520" aria-hidden="true">
+    <defs><linearGradient id="body" x1="0" x2="1"><stop offset="0" stop-color="#e9e7e1"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#d6d3cb"/></linearGradient></defs>
+    <path d="M13 0 L4 34 L22 34 Z" fill="#cfcac0"/>
+    <path d="M13 0 L10.2 10.5 L15.8 10.5 Z" fill="#3b3f43"/>
+    <rect x="4" y="34" width="18" height="472" rx="3" fill="url(#body)"/>
+    <rect x="4" y="500" width="18" height="20" rx="9" fill="#ecebe6"/>
+    <rect x="4" y="440" width="18" height="2" fill="#d8d5cd"/>
+  </svg>
+  <div id="tap" class="abs"></div>
+
+  <div id="end" class="abs">
+    <div class="eyebrow" style="margin-bottom:24px">Pencil · voice · 3D · your agent</div>
+    <h1 class="display">riffpad<span style="color:var(--accent)">.</span></h1>
+    <p>Sketch it, say it, and your agent builds it.</p>
+    <div class="built">
+      <span class="eyebrow">Built with</span>
+      <span class="brandmark big"><svg viewBox="0 0 40 38" aria-hidden="true"><rect width="40" height="38" rx="9" fill="#0E1113" fill-opacity=".1"/><path fill="#0E1113" d="M17.9 7.5H22.1V30.5H17.9Z M22.1 16.72H26.3V21.15H22.1Z M13.7 16.72H17.9V21.15H13.7Z M26.3 12.43H30.5V16.85H26.3Z M9.5 12.43H13.7V16.85H9.5Z M26.3 21.15H30.5V25.57H26.3Z M9.5 21.15H13.7V25.57H9.5Z"/></svg><span>Desert Ant Labs</span></span>
+      <span class="pill">Voz · speech</span>
+      <span class="pill">Shapes · sketch</span>
+    </div>
+    <div class="url">desertant.com</div>
+  </div>
+
+<script>
+  const COPY = {
+    rec: { eyebrow: 'Real iPad · real Pencil', h: 'A real session, on a real house.', p: 'Screen recording from an iPad Pro, at 2.5× speed. The kitchen stools get a circle and a voice note. Two more arrive.' },
+    rec2: { eyebrow: 'Round two · same board', h: 'Circle again. Say more.', p: 'The marks land on the 3D model itself. Desert Ant Voz turns the voice note into text on your own machine.' },
+    rec_agent: { eyebrow: 'Riff agent · 8× speed', h: 'The agent works on it.', p: 'It reads the marks in model coordinates, moves the five stools and reports each step on the iPad.' },
+    rec_done: { eyebrow: 'Result · in place', h: 'Spread out, as asked.', p: 'The model updates under the same view. Nothing reloads.', stats: [['46 s', 'Send to new version, real time'], ['5', 'stools moved, none touched by hand']] },
+    images: { eyebrow: 'Images · 2D markup', h: 'Images work the same way.', p: 'Circle, pin or highlight any image, and type or say the change. Shapes snaps the circle clean.', stats: [['2D + 3D', 'one board'], ['v1 → v2', 'every round kept']] },
+    images_reply: { eyebrow: 'Agent · next version', h: 'The next version comes back.', p: 'The agent edits the image and puts v2 on the board. Your earlier rounds stay in the sidebar.' },
+    agent: { eyebrow: 'Agent · shows a model', h: 'Your agent puts a model on your iPad.', p: 'riffpad is a shared board between you and your coding agent. It pushes images and 3D models. You answer with the Pencil and your voice.' },
+    shapes: { eyebrow: 'Shapes · shape recognition', h: 'Sketch roughly. It snaps clean.', p: 'Hold the Pencil still and Desert Ant Shapes turns the stroke into a clean ellipse or arrow, right on the 3D model.', stats: [['13', 'kinds of shape'], ['In browser', 'runs on the iPad']] },
+    voz: { eyebrow: 'Voz · speech recognition', h: 'Then say what you mean.', p: 'Desert Ant Voz transcribes your voice note on your own machine, with word timings that line up with what you drew.', stats: [['25', 'languages'], ['Per word', 'timings, matched to your strokes']] },
+    send: { eyebrow: 'Send', h: 'One tap sends it all.', p: 'Your sketch, the clean shapes, your words and the 3D camera reach the agent as one message.' },
+    reply: { eyebrow: 'Agent · answers in place', h: 'And it answers on the board.', p: 'The agent reads your marks in model coordinates, edits the model, and the iPad updates without losing your view.' },
+  };
+  const $ = (id) => document.getElementById(id);
+  let colKey = null;
+  function fillCol(key) {
+    const c = COPY[key], col = $('col');
+    if (!c) { col.innerHTML = ''; return; }
+    col.innerHTML = `<div class="eyebrow">${c.eyebrow}</div><h2 class="display">${c.h}</h2><p>${c.p}</p>` +
+      (c.stats ? `<div class="stats">${c.stats.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : '');
+  }
+  // One call per frame from the recorder: everything visible is set from s.
+  window.applyFrame = (s) => {
+    const set = (id, o, tf = '') => { const e = $(id); e.style.opacity = o; e.style.transform = tf; e.style.visibility = o > 0.001 ? 'visible' : 'hidden'; };
+    set('brand', s.brand);
+    set('title', s.title.o, `translateY(${s.title.y}px)`);
+    if (s.col.key !== colKey) { colKey = s.col.key; fillCol(colKey); }
+    set('col', s.col.o, `translateY(${s.col.y}px)`);
+    set('tablet', s.tablet.o, `translate(${s.tablet.x}px, ${s.tablet.y}px) scale(${s.tablet.s})`);
+    set('pencil', s.pencil.o, `translate(${s.pencil.x}px, ${s.pencil.y}px) rotate(${s.pencil.r}deg)`);
+    set('tap', s.tap.o, `translate(${s.tap.x}px, ${s.tap.y}px) scale(${s.tap.s})`);
+    if (s.quote.text && document.querySelector('#quote .q').textContent !== s.quote.text) document.querySelector('#quote .q').textContent = s.quote.text;
+    if (s.quote.eyebrow) document.querySelector('#quote .eyebrow').textContent = s.quote.eyebrow;
+    set('quote', s.quote.o, `translateY(${(1 - s.quote.o) * 12}px)`);
+    $('rec').style.opacity = s.rec; $('rec').style.visibility = s.rec > 0.001 ? 'visible' : 'hidden';
+    set('end', s.end.o, `translateY(${s.end.y}px)`);
+  };
+  // Screen recording: one JPEG per video frame, decoded before the screenshot.
+  window.setRec = async (n) => {
+    const im = $('recimg'); if (im.dataset.n === String(n)) return;
+    im.dataset.n = n; im.src = '/__rec/' + String(n).padStart(5, '0') + '.jpg'; await im.decode();
+  };
+  // Map a point in the app's own CSS pixels to stage pixels (tablet transform included).
+  window.appToStage = (x, y, t) => {
+    const k = 0.84334, cx = 690 + 1176 / 2, cy = 96 + 888 / 2;
+    let sx = 690 + 12 + x * k, sy = 96 + 12 + y * k;
+    sx = cx + (sx - cx) * t.s + t.x; sy = cy + (sy - cy) * t.s + t.y;
+    return [sx, sy];
+  };
+</script>
+</body>
+</html>

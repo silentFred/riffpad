@@ -1,0 +1,102 @@
+{
+ "composition_plan": {
+  "positive_global_styles": [
+   "minimal warm electronic",
+   "soft analog plucks",
+   "gentle sub bass",
+   "clean tight percussion",
+   "optimistic product film",
+   "precise and calm",
+   "100 bpm",
+   "modern tech brand"
+  ],
+  "negative_global_styles": [
+   "vocals",
+   "lyrics",
+   "spoken word",
+   "cheesy EDM risers",
+   "aggressive drops",
+   "lo-fi hiss",
+   "orchestral"
+  ],
+  "sections": [
+   {
+    "section_name": "Intro",
+    "duration_ms": 4800,
+    "positive_local_styles": [
+     "sparse felt piano note",
+     "soft pad",
+     "anticipation",
+     "air"
+    ],
+    "negative_local_styles": [
+     "drums"
+    ],
+    "lines": []
+   },
+   {
+    "section_name": "Real session",
+    "duration_ms": 26400,
+    "positive_local_styles": [
+     "plucked arpeggio enters",
+     "light shaker",
+     "soft kick from the second half",
+     "curious, warm",
+     "sparse, leaves room for a spoken voice"
+    ],
+    "negative_local_styles": [],
+    "lines": []
+   },
+   {
+    "section_name": "Sketch and voice",
+    "duration_ms": 19200,
+    "positive_local_styles": [
+     "steady soft kick",
+     "warm bassline",
+     "clicky percussion like pencil taps",
+     "focused, playful"
+    ],
+    "negative_local_styles": [],
+    "lines": []
+   },
+   {
+    "section_name": "Agent answers",
+    "duration_ms": 14400,
+    "positive_local_styles": [
+     "brighter chords",
+     "fuller groove",
+     "satisfying resolution",
+     "confident"
+    ],
+    "negative_local_styles": [],
+    "lines": []
+   },
+   {
+    "section_name": "Images",
+    "duration_ms": 14400,
+    "positive_local_styles": [
+     "groove continues with a new melodic motif",
+     "light marimba",
+     "open and bright",
+     "forward motion"
+    ],
+    "negative_local_styles": [],
+    "lines": []
+   },
+   {
+    "section_name": "Outro",
+    "duration_ms": 7600,
+    "positive_local_styles": [
+     "single clear final chord",
+     "gentle tail",
+     "calm",
+     "ring out"
+    ],
+    "negative_local_styles": [
+     "drums after the first beat"
+    ],
+    "lines": []
+   }
+  ]
+ }
+}

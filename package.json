@@ -1,0 +1,76 @@
+{
+  "name": "riffpad",
+  "version": "0.1.0",
+  "description": "Point at things instead of describing them: a shared Apple Pencil whiteboard between you and your AI agent, for images, sketches and 3D models. One MCP server with its own web app.",
+  "main": "src/mcp.js",
+  "scripts": {
+    "start": "node bin/riffpad.js serve",
+    "mcp": "node bin/riffpad.js",
+    "url": "node bin/riffpad.js url",
+    "build:shapes": "node scripts/build-shapes.mjs",
+    "postinstall": "node scripts/build-shapes.mjs || true",
+    "test": "node test/run.mjs",
+    "test:browsers": "playwright install chromium"
+  },
+  "keywords": [
+    "3d",
+    "agent",
+    "annotation",
+    "apple-pencil",
+    "claude",
+    "codex",
+    "cursor",
+    "feedback",
+    "glb",
+    "ipad",
+    "mcp",
+    "model-context-protocol",
+    "pencil",
+    "whiteboard"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@desert-ant-labs/shapes": "^4.3.0",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@litertjs/core": "^2.6.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.9.18",
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "riffpad": "bin/riffpad.js"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "bin",
+    "docs",
+    "scripts",
+    "src",
+    "tools",
+    "web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/silentFred/riffpad.git"
+  },
+  "homepage": "https://github.com/silentFred/riffpad#readme",
+  "bugs": {
+    "url": "https://github.com/silentFred/riffpad/issues"
+  }
+}
