@@ -1,0 +1,44 @@
+# riffpad for iPad: a native shell around the hub's web app (option B in docs/NATIVE-IOS-HANDOVER.md).
+# Generate the Xcode project with `xcodegen` in this folder. Signing: pass DEVELOPMENT_TEAM to xcodebuild
+# or pick a team in Xcode; it is not stored here.
+name: Riffpad
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+packages:
+  DesertAntCore:
+    url: https://github.com/Desert-Ant-Labs/desert-ant-core.git
+    from: 4.3.0
+targets:
+  Riffpad:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: DesertAntCore
+        product: Voz
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: riffpad
+        UILaunchScreen: {}
+        NSMicrophoneUsageDescription: Voice notes are recorded and turned into text on this iPad, then sent with your marks.
+        NSCameraUsageDescription: Scan the QR code that riffpad shows on your computer.
+        NSLocalNetworkUsageDescription: riffpad finds the computer that runs your agent on this network.
+        NSBonjourServices: [_riffpad._tcp]
+        NSAppTransportSecurity:
+          # The hub is a computer on your own network, served over plain HTTP.
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoadsInWebContent: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.desertant.riffpad
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"

@@ -1,0 +1,196 @@
+import SwiftUI
+import WebKit
+
+/// The hub's own web app in a full-screen web view. The app adds what a Safari tab cannot do:
+/// the microphone without HTTPS, Voz on the Neural Engine, and a hub found by name.
+struct BoardView: UIViewRepresentable {
+    let url: URL
+    let onFail: (String) -> Void
+
+    func makeCoordinator() -> Bridge { Bridge(onFail: onFail) }
+
+    func makeUIView(context: Context) -> UIView {
+        let config = WKWebViewConfiguration()
+        // The page draws 2D items natively when it sees this (web/stage2d-native.js).
+        // `-RiffpadWebInk YES` keeps the page's own canvas, to compare the two.
+        if !UserDefaults.standard.bool(forKey: "RiffpadWebInk") {
+            config.userContentController.addUserScript(WKUserScript(source: "window.__riffpadNativeCaps = { stage2d: true };", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "riffpadNative")
+        let web = BoardWebView(frame: .zero, configuration: config)
+        web.isInspectable = true                      // Safari > Develop, for measuring on the real iPad
+        web.navigationDelegate = context.coordinator
+        web.allowsBackForwardNavigationGestures = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        // Keep the web view opaque and its scroll view as Safari has it. A non-opaque web view with a
+        // disabled scroll view showed every second Pencil stroke late on an M1 iPad Pro (iPadOS 26.6);
+        // the page already stops scrolling and zooming itself (touch-action, gesturestart).
+        // The native 2D stage sits behind the page, which turns transparent over it.
+        let root = UIView(), stage = Stage2DView()
+        for v in [stage, web] as [UIView] { v.frame = root.bounds; v.autoresizingMask = [.flexibleWidth, .flexibleHeight]; root.addSubview(v) }
+        stage.send = { [weak web] event in
+            guard let data = try? JSONSerialization.data(withJSONObject: event), let json = String(data: data, encoding: .utf8) else { return }
+            web?.evaluateJavaScript("window.__riffpadS2D?.(\(json))", completionHandler: nil)
+        }
+        context.coordinator.web = web
+        context.coordinator.stage = stage
+        context.coordinator.load(url)
+        return root
+    }
+
+    func updateUIView(_ root: UIView, context: Context) {
+        if context.coordinator.loadedURL != url { context.coordinator.load(url) }
+    }
+
+    final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
+        weak var web: BoardWebView?
+        weak var stage: Stage2DView?
+        var loadedURL: URL?
+        private let onFail: (String) -> Void
+        private let recorder = Recorder()
+        private var loadStart = Date()
+
+        init(onFail: @escaping (String) -> Void) { self.onFail = onFail }
+
+        func load(_ url: URL) {
+            loadedURL = url; loadStart = Date()
+            web?.load(URLRequest(url: url))
+        }
+
+        // MARK: calls from web/app.js (window.webkit.messageHandlers.riffpadNative.postMessage)
+
+        @MainActor
+        func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+            guard let body = message.body as? [String: Any], let cmd = body["cmd"] as? String else { return (nil, "bad call") }
+            do {
+                switch cmd {
+                case "start":
+                    try await recorder.start { [weak self] v in
+                        self?.web?.evaluateJavaScript("window.__riffpadLevel?.(\(v.isFinite ? v : 0))", completionHandler: nil)
+                    }
+                    Task.detached { _ = try? await VoiceEngine.shared.prepare() }   // load while the user talks
+                    return (["ok": true], nil)
+                case "stop":
+                    let (url, ms) = try recorder.stop()
+                    return (["audio": try DataURL.encode(url, mime: DataURL.mime(for: url)), "durationMs": ms], nil)
+                case "transcribe":
+                    guard let audio = body["audio"] as? String else { return (nil, "audio required") }
+                    let file = try DataURL.decodeToFile(audio)
+                    defer { try? FileManager.default.removeItem(at: file) }
+                    return (try await VoiceEngine.shared.transcribe(file), nil)
+                case let c where c.hasPrefix("s2d."):
+                    stage2D(c, body)
+                    return (["ok": true], nil)
+                case "status":
+                    return (["shell": "ios", "webProcessCrashes": Metrics.webProcessCrashes], nil)
+                default:
+                    return (nil, "unknown call \(cmd)")
+                }
+            } catch {
+                log.error("bridge \(cmd, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                return (nil, error.localizedDescription)
+            }
+        }
+
+        // MARK: native 2D stage (web/stage2d-native.js)
+
+        @MainActor
+        private func stage2D(_ cmd: String, _ m: [String: Any]) {
+            guard let stage, let web, let id = m["id"] as? String else { return }
+            func num(_ k: String) -> CGFloat { CGFloat((m[k] as? NSNumber)?.doubleValue ?? 0) }
+            func rect(_ a: Any?) -> CGRect? {
+                guard let v = (a as? [NSNumber])?.map({ CGFloat($0.doubleValue) }), v.count == 4 else { return nil }
+                return CGRect(x: v[0], y: v[1], width: v[2], height: v[3])
+            }
+            func image(_ a: Any?) -> UIImage? {
+                guard let s = a as? String, let comma = s.firstIndex(of: ","), let d = Data(base64Encoded: String(s[s.index(after: comma)...])) else { return nil }
+                return UIImage(data: d)
+            }
+            if cmd == "s2d.open" {
+                stage.open(id: id, docW: num("docW"), docH: num("docH"), underlay: image(m["underlay"]), stageColor: (m["stageColor"] as? String).map { UIColor(hex: $0) })
+                setTransparent(true)
+                return
+            }
+            guard id == stage.itemId else { return }      // a message from a stage that has since closed
+            switch cmd {
+            case "s2d.close":
+                stage.close(id: id); web.passRect = nil; setTransparent(false)
+            case "s2d.layout":
+                guard let r = rect(m["rect"]) else { return }
+                let insets = (m["insets"] as? [NSNumber])?.map { CGFloat($0.doubleValue) } ?? [8, 0]
+                web.passRect = r
+                web.holes = (m["holes"] as? [Any] ?? []).compactMap(rect)
+                web.blocked = m["blocked"] as? Bool ?? false
+                stage.layout(rect: r, top: insets.first ?? 8, bottom: insets.last ?? 0)
+            case "s2d.ui":
+                stage.setUI(tool: m["tool"] as? String ?? "pen", colorHex: m["color"] as? String ?? "#ff3b30", width: max(1, num("width")), fingerDraw: m["fingerDraw"] as? Bool ?? false, shapes: m["shapes"] as? String ?? "")
+            case "s2d.state":
+                stage.setState(order: m["order"] as? [String] ?? [], add: m["add"] as? [[String: Any]] ?? [], pins: m["pins"] as? [[String: Any]] ?? [], underlay: image(m["underlay"]))
+            case "s2d.preview":
+                stage.showSnap(gesture: (m["gesture"] as? NSNumber)?.intValue ?? -1, paths: m["paths"] as? [[[Double]]] ?? [], colorHex: m["color"] as? String ?? "#ff3b30", width: max(1, num("width")))
+            case "s2d.fit":
+                stage.fit()
+            case "s2d.view":
+                stage.setView(s: max(0.01, num("s")), tx: num("tx"), ty: num("ty"))
+            default: break
+            }
+        }
+
+        /// See through the page to the native stage. Opaque again for everything else: the page's own
+        /// canvas showed Pencil strokes late in a see-through web view (docs/NATIVE-IOS-HANDOVER.md).
+        @MainActor
+        private func setTransparent(_ on: Bool) {
+            guard let web else { return }
+            web.isOpaque = !on
+            web.backgroundColor = on ? .clear : .systemBackground
+            web.scrollView.backgroundColor = on ? .clear : .systemBackground
+        }
+
+        // MARK: navigation
+
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            // A reload forgets the page's stage: put the native one away until the page opens it again.
+            MainActor.assumeIsolated {
+                if let stage, let id = stage.itemId { stage.close(id: id) }
+                web?.passRect = nil
+                setTransparent(false)
+            }
+        }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            log.info("board loaded in \(Int(Date().timeIntervalSince(self.loadStart) * 1000)) ms")
+        }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            log.error("board did not load: \(error.localizedDescription, privacy: .public)")
+            onFail(error.localizedDescription)
+        }
+        /// The web content process was killed, usually for memory (big models). Safari shows this as a tab
+        /// reload; here it is counted, so the native question has a number.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            Metrics.webProcessCrashes += 1
+            log.error("web content process ended (\(Metrics.webProcessCrashes) so far), reloading")
+            webView.reload()
+        }
+    }
+}
+
+enum Metrics {
+    static var webProcessCrashes: Int {
+        get { UserDefaults.standard.integer(forKey: "riffpad.webProcessCrashes") }
+        set { UserDefaults.standard.set(newValue, forKey: "riffpad.webProcessCrashes") }
+    }
+}
+
+/// The page's web view. Over the native 2D stage it lets touches through to the canvas behind it,
+/// except where the page floats something of its own (the tool palette, the Agent panel, a menu).
+final class BoardWebView: WKWebView {
+    var passRect: CGRect?
+    var holes: [CGRect] = []
+    var blocked = false
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let passRect, !blocked, passRect.contains(point), !holes.contains(where: { $0.contains(point) }) { return nil }
+        return super.hitTest(point, with: event)
+    }
+}

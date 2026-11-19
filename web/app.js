@@ -1,6 +1,7 @@
 import { deliveryReceipt } from './delivery.js';
 // riffpad iPad app: board list, stage switching, tools, undo, send.
 import { Stage2D } from './stage2d.js';
+import { NativeStage2D, nativeStage2D } from './stage2d-native.js';
 import { createAgentPanel } from './agent-panel.js';
 import { COLORS } from './draw.js';
 import { loadShapes, onShapesState, shapesState } from './snap.js';
@@ -24,19 +25,20 @@ let Stage3D = null;       // lazy, so 2D works even if WebGL code fails to load
 const DKEY = 'riffpad.drafts.v1';
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(DKEY) || '{}'))) drafts.set(k, { voice: [], ...v, undo: [], redo: [] }); } catch {}
 let saveT = 0;
-function saveDrafts() {
-  clearTimeout(saveT);
-  saveT = setTimeout(() => {
-    try {
-      const o = {};
-      for (const [k, d] of drafts) {
-        const voice = (d.voice || []).filter((c) => !c.pending);
-        if (d.strokes.length || d.pins.length || d.note || voice.length) o[k] = { strokes: d.strokes, pins: d.pins, note: d.note, voice };
-      }
-      localStorage.setItem(DKEY, JSON.stringify(o));
-    } catch {}
-  }, 400);
+function writeDrafts() {
+  clearTimeout(saveT); saveT = 0;
+  try {
+    const o = {};
+    for (const [k, d] of drafts) {
+      const voice = (d.voice || []).filter((c) => !c.pending);
+      if (d.strokes.length || d.pins.length || d.note || voice.length) o[k] = { strokes: d.strokes, pins: d.pins, note: d.note, voice };
+    }
+    localStorage.setItem(DKEY, JSON.stringify(o));
+  } catch {}
 }
+function saveDrafts() { clearTimeout(saveT); saveT = setTimeout(writeDrafts, 400); }
+// A reload (the agent can ask for one) or closing the page must not lose the last 400 ms of work.
+addEventListener('pagehide', () => { if (saveT) writeDrafts(); });
 const draftOf = (id) => { if (!drafts.has(id)) drafts.set(id, { strokes: [], pins: [], voice: [], undo: [], redo: [], note: '' }); return drafts.get(id); };
 
 // ---------- socket ----------
@@ -44,7 +46,7 @@ let ws, wsRetry = 500, webVersion = null;
 const deviceInfo = () => ({
   viewport: [innerWidth, innerHeight], dpr: devicePixelRatio, dark: matchMedia('(prefers-color-scheme: dark)').matches,
   standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
-  touch: navigator.maxTouchPoints, platform: navigator.platform,
+  touch: navigator.maxTouchPoints, platform: navigator.platform, shell: window.webkit?.messageHandlers?.riffpadNative ? 'ios' : 'web',
 });
 const wsSend = (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
 document.addEventListener('visibilitychange', () => wsSend({ type: 'active', visible: !document.hidden }));
@@ -243,7 +245,7 @@ async function open(id) {
     if (currentId !== id || seq !== openSeq) return;
     try { stage = new Stage3D($('#stage'), item, d, ui, hooks); }
     catch (e) { $('#stage').querySelectorAll('canvas').forEach((c) => c.remove()); $('#empty').hidden = false; $('#empty').textContent = 'This browser cannot show 3D (WebGL is unavailable).'; $('#tools').hidden = true; }
-  } else stage = new Stage2D($('#stage'), item, d, ui, hooks);
+  } else stage = new (nativeStage2D() ? NativeStage2D : Stage2D)($('#stage'), item, d, ui, hooks);   // the iPad app draws 2D natively
   reportRendered(id, stage);
 }
 
@@ -421,6 +423,11 @@ setInterval(() => { if (pendingOpen && items.some((i) => i.id === pendingOpen)) 
 
 // ---------- voice notes (recorded here; Desert Ant voz transcribes on the hub, or here when the hub cannot) ----------
 let rec = null, voiceSide = null;   // 'browser': this iPad transcribes (the hub says so in its hello)
+// In the riffpad iPad app the microphone and Voz are native: no certificate ritual, no browser model.
+// The app answers these calls (WKScriptMessageHandlerWithReply) and pushes the input level.
+const native = window.webkit?.messageHandlers?.riffpadNative;
+const nativeCall = (cmd, args = {}) => native.postMessage({ cmd, ...args });
+window.__riffpadLevel = (v) => { if (rec?.native) $('#mic').style.setProperty('--lvl', (1 + Math.min(1, v) * 0.35).toFixed(3)); };
 const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function renderChips() {
   const box = $('#voice-chips'); box.innerHTML = '';
@@ -440,6 +447,13 @@ function renderChips() {
   }
 }
 async function startRec() {
+  if (native) {
+    try { await nativeCall('start'); } catch (e) { return toast('Microphone: ' + (e.message || e), true); }
+    rec = { native: true, itemId: currentId, startedAt: Date.now() };
+    const mic = $('#mic'); mic.classList.add('rec'); mic.setAttribute('aria-label', 'Stop recording');
+    const tick = () => { if (rec?.native) { $('#mic-time').textContent = fmtTime(Date.now() - rec.startedAt); rec.raf = requestAnimationFrame(tick); } };
+    return tick();
+  }
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return showMicSheet();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
@@ -468,12 +482,18 @@ async function stopRec() {
   const r = rec; rec = null; if (!r) return;
   cancelAnimationFrame(r.raf);
   const mic = $('#mic'); mic.classList.remove('rec'); mic.style.removeProperty('--lvl'); mic.setAttribute('aria-label', 'Record a voice note');
+  if (r.native) {
+    let out; try { out = await nativeCall('stop'); } catch (e) { return toast('Microphone: ' + (e.message || e), true); }
+    if (out.durationMs < 600) return toast('Too short, hold on a little longer', true);
+    return transcribeClip(out.audio, r.itemId, r.startedAt);
+  }
   await new Promise((res) => { r.mr.onstop = res; r.mr.stop(); });
   r.stream.getTracks().forEach((t) => t.stop()); r.ctx.close().catch(() => {});
   const blob = new Blob(r.chunks, { type: r.mr.mimeType || 'audio/mp4' });
   if (Date.now() - r.startedAt < 600 || blob.size < 800) return toast('Too short, hold on a little longer', true);
   return transcribeClip(blob, r.itemId, r.startedAt);
 }
+// blob: a recorded Blob or File, or a data URL from the native app.
 async function transcribeClip(blob, itemId, startedAt) {
   const d = draftOf(itemId);
   const clip = { pending: true, startedAt };
@@ -481,12 +501,25 @@ async function transcribeClip(blob, itemId, startedAt) {
   d.voice = [...(d.voice || []), clip]; renderChips();
   $('#mic').classList.add('busy');
   try {
-    const audio = await fileB64(blob), post = (body) => fetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    let r = await post({ audio }), j = await r.json();
-    if (r.status === 501 && j.browser) {
+    const audio = typeof blob === 'string' ? blob : await fileB64(blob), post = (body) => fetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const stage = (text) => { clip.stage = text; if (itemId === currentId) renderChips(); };
+    let r, j;
+    if (native) {
+      // The app transcribes with Voz on the Neural Engine; the hub stores the clip and the transcript.
+      try {
+        stage('Transcribing…');
+        const transcript = await nativeCall('transcribe', { audio });
+        delete clip.stage;
+        r = await post({ audio, transcript: { ...transcript, by: 'native' } }); j = await r.json();
+      } catch (e) {
+        console.warn('voice: the app could not transcribe, asking the hub', e);
+        stage('Transcribing on your computer…');
+        r = await post({ audio, viaHub: true }); j = await r.json(); delete clip.stage;
+      }
+    } else { r = await post({ audio }); j = await r.json(); }
+    if (!native && r.status === 501 && j.browser) {
       // The hub cannot transcribe: do it here, then hand the clip and its transcript to the hub.
       const voz = await import('/app/voz.js');
-      const stage = (text) => { clip.stage = text; if (itemId === currentId) renderChips(); };
       voz.onVozProgress((p) => { if (clip.pending && p.stage === 'model') stage('Getting the voice model (first time only)…'); if (clip.pending && p.stage === 'ready') stage('Transcribing…'); });
       stage('Starting voice recognition…');
       const canFallBack = j.hubFallback;
@@ -564,6 +597,8 @@ async function handleControl(id, cmd) {
   wsSend({ type: 'reply', id, ...r });
 }
 function sameColor(css, hex) { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = css; const a = c.fillStyle; c.fillStyle = hex; return a === c.fillStyle; }
+let pageLoads = 1;
+try { pageLoads = Number(sessionStorage.getItem('riffpad.loads') || 0) + 1; sessionStorage.setItem('riffpad.loads', String(pageLoads)); } catch {}
 async function snapshot() {
   const it = items.find((i) => i.id === currentId);
   const d = currentId ? draftOf(currentId) : null;
@@ -572,11 +607,13 @@ async function snapshot() {
       item: it ? { id: it.id, title: itemTitle(it), kind: it.kind, format: it.format, from: it.from, message: it.message } : null,
       tool: ui.tool, color: ui.color, width: ui.width, fingerDraw: ui.fingerDraw, showAgentMarks: ui.showAgent, penSeen: ui.penSeen,
       sidebarOpen: $('#board').classList.contains('open'), wireframe: !!ui.wireframe, fov: ui.fov, calloutCollapsed: !agentPanel.state().open,
-      draft: d ? { strokes: d.strokes.length, pins: d.pins.length, voiceNotes: (d.voice || []).length, recording: !!rec, note: $('#note').value } : null, secureContext: window.isSecureContext,
+      draft: d ? { strokes: d.strokes.length, pins: d.pins.length, voiceNotes: (d.voice || []).length, recording: !!rec, note: $('#note').value } : null, secureContext: window.isSecureContext, nativeShell: !!native,
       agentPanel: agentPanel.state(), agentWaiting: waiting, agentActivity: { open: !$('#activity-panel').hidden, count: activity.length, latest: activity.at(-1) || null }, boardItems: items.length, ...deviceInfo(),
     },
   };
   if (stage?.snapshot) { const s = await stage.snapshot(); out.image = s.image; if (s.view) out.state.view = s.view; }
+  if (native) out.state.nativeApp = await nativeCall('status').catch(() => null);   // e.g. how often iOS ended the web process
+  out.state.pageLoads = pageLoads;   // in this tab; more than the reloads you asked for means the browser reloaded it (memory)
   return out;
 }
 

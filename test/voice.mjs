@@ -64,8 +64,17 @@ if (sdk) await withHub((home) => ({ RIFFPAD_DESERTANT: fakeCli(home), RIFFPAD_VO
   const ask = await post({ audio: WAV }); assert.equal(ask.browser, true); assert.equal(ask.hubFallback, false);
   const no = await post({ audio: WAV, viaHub: true }); assert.equal(no.status, 501); assert(!no.browser, 'forced browser never falls back to the hub');
 });
+// The native iPad app transcribes on its own and sends its transcript in any mode but off, even when
+// this computer has no CLI.
+await withHub(() => ({ RIFFPAD_VOICE: 'hub' }), async ({ post }) => {
+  const t = { text: 'Make it blue.', words: [{ text: 'Make', start: 0, end: 0.2 }, { text: 'it', start: 0.2, end: 0.3 }, { text: 'blue.', start: 0.3, end: 0.6 }], durationSec: 0.8, ms: 120, by: 'native' };
+  const bare = await post({ audio: WAV }); assert.equal(bare.status, 501, 'no CLI and no transcript');
+  const r = await post({ audio: WAV, transcript: t }); assert.equal(r.status, 200); assert.equal(r.by, 'native'); assert.equal(r.text, 'Make it blue.'); assert.equal(r.ms, 120);
+  assert.deepEqual(r.sentences, [[0, 0.6, 'Make it blue.']]);
+  const bad = await post({ audio: WAV, transcript: { text: 5 } }); assert.equal(bad.status, 400);
+});
 await withHub((home) => ({ RIFFPAD_DESERTANT: fakeCli(home), RIFFPAD_VOICE: 'off' }), async ({ post, status }) => {
   const s = await status(); assert.equal(s.voice, 'off'); assert.equal(s.voz, false);
   const r = await post({ audio: WAV }); assert.equal(r.status, 501); assert(!r.browser);
 });
-console.log(`PASS voice: iPad fallback hand-off and transcript checks${sdk ? '' : ' (SDK not installed: skipped)'}, SDK serving, iPad preferred with hub fallback in auto, forced hub, forced browser, off`);
+console.log(`PASS voice: iPad fallback hand-off and transcript checks${sdk ? '' : ' (SDK not installed: skipped)'}, SDK serving, iPad preferred with hub fallback in auto, forced hub, native app transcript, forced browser, off`);

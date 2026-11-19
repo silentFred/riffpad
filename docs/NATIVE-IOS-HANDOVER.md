@@ -88,6 +88,81 @@ Aim for an answer in days, not a product.
 3. **Spike the hard part of C in isolation.** Load the 98 MB house GLB in RealityKit, orbit it, and ray-pick a Pencil stroke onto the surface. If that is not clearly better than three.js, C is not worth it.
 4. **Decide** from the three measurements.
 
+## Spike B: where it stands (19 November 2026)
+
+The shell from step 2 exists in [`ios/`](../ios/README.md), on the branch `native-shell-spike`. What changed outside `ios/`:
+
+- `src/hub.js` announces the hub with Bonjour (`_riffpad._tcp`, setting `bonjour`, on by default; no token in the announcement), and `/api/transcribe` takes a client transcript in any voice mode except `off`. Tested in `test/voice.mjs`.
+- `web/app.js` uses `window.webkit.messageHandlers.riffpadNative` for recording and transcription when the app provides it, and saves drafts when the page unloads (a reload within 400 ms of typing lost the note). In a browser nothing else changes.
+
+Measured in the iPad Pro 13-inch (M5) Simulator against a scratch hub on the Mac. The Simulator runs Core ML on the Mac's CPU, so these numbers say the pieces work, not how fast an iPad is:
+
+| What | Result |
+|---|---|
+| Find the hub by Bonjour, pair with the link | Works. The hub showed up in the list without typing an address. |
+| Board over plain HTTP | Loads in 1.2 s and connects. The page reports `secureContext: false`. |
+| Microphone over plain HTTP | Records (`recording: true` in the snapshot). No certificate, no HTTPS. |
+| Voz download and first load | 49 s (download plus Core ML preparation) |
+| Transcription | 2.6 s of speech in 0.48 s. The agent got the note, the clip and word timings, `by: native`. |
+
+Then on a real iPad (iPad Pro 12.9-inch, M1, iPadOS 26.6), same scratch hub:
+
+| What | Result |
+|---|---|
+| Board, pairing, microphone over plain HTTP | Work as in the Simulator |
+| Voz download and first load | 60 s, once. The app starts it when it opens. |
+| Transcription | 3.8 s of speech in 0.21 s, 2.6 s in 0.20 s, and a real 37 s note about the house model in 0.93 s |
+| Pencil on the page's own canvas, inside the app | Worse than Safari on the same iPad. See below. |
+
+So items 1, 2 and 5 are fixed by the shell. One clip lost its first syllable ("Hello" became "Lo"): check whether the recorder starts late after the tap.
+
+### The Pencil in a web view
+
+In the first build, every second Pencil stroke did not show on screen, while Safari on the same iPad drew every stroke. What was measured:
+
+- The page got every Pencil event within 10 to 15 ms at 120 Hz, with no cancelled touches. Input was never the problem.
+- Every stroke was in the draft, in the Send and in the canvas pixels 300 ms after lifting. Only the screen was stale.
+- Making the web view opaque and leaving its scroll view alone removed most of it. Reading one pixel back after each stroke (which makes WebKit flush the canvas) removed most of the rest. Both are in the code (`ios/Sources/BoardView.swift`, `up()` in `web/stage2d.js`), and neither is a proven cause.
+
+This is the main finding against stopping at option B: the shell fixes voice and discovery, but the Pencil, which is the product, got worse before it got workarounds.
+
+### Native 2D stage (first step of option C)
+
+For image and sketch items the app now draws with PencilKit (`ios/Sources/Stage2DView.swift`). The page stays the model and the chrome:
+
+- The native canvas sits behind the web view. The page turns transparent over the stage, and the web view lets touches through there, except where the page floats something (the palette, the Agent panel, a menu). `web/stage2d-native.js` reports those rectangles.
+- PencilKit draws, erases, pans and zooms. Each stroke goes to the page as the same stroke data as before (document pixels, a pressure that reproduces the thickness), so undo, redo, clear, drafts, the annotated image and the Send are unchanged. Pins are placed natively and labelled by the page.
+- A double-tap or squeeze on the Pencil switches to the eraser and back.
+- 3D items still use the page's own stage. `-RiffpadWebInk YES` as a launch argument keeps the page's canvas for 2D too, to compare the two.
+
+Checked in the Simulator with finger drawing: draw, erase, undo, a labelled pin, pinch zoom, a restored draft, an image with agent marks, and a Send whose strokes, pin and image match the screen.
+
+On the iPad with the Pencil, the user's verdict was "way better results" than the page's canvas in the app. No numbers yet: latency, palm rejection and the eraser were not measured or reported one by one.
+
+Shape snapping works on the native stage. A passive touch tracker on the canvas (`StrokeTracker` in `Stage2DView.swift`) follows each stroke without taking touches from PencilKit. When the Pencil stays still for 550 ms (the same rule as `holdDetector` in `web/snap.js`), it sends the points to the page. The page recognizes the shape with the Shapes SDK, the app shows it over the ink, and on lift the page swaps the stroke for the clean shape. Auto-snap after lifting uses the same path. The first stroke makes the page load the Shapes model. Checked in the Simulator: a hand-drawn rectangle snapped, and the Send carried `shape: { kind: "rectangle", corners }` as on the web canvas. On the iPad with the Pencil, the user reported "snaps fine".
+
+Known gaps: the agent's marks are part of the picture under the ink (they blur when zoomed far in), and the exported image is drawn by the page, so its ink looks slightly different from PencilKit's.
+
+### The house model: app against Safari (item 3)
+
+The current house model (99 MB as GLB, 1.6 million triangles, 736 meshes, 238 textures with 67 MB of image data), shown from a scratch hub on the Mac, on the same iPad Pro (M1):
+
+| What | riffpad app | Safari |
+|---|---|---|
+| First load, from the agent's show call to the render receipt | 5.5 s | not timed |
+| Reload until the model is ready, four times | 4.2 to 4.3 s | 4.2 to 4.6 s |
+| Web process ended by iOS, or tab reloaded on its own | 0 in seven loads | 0 in seven loads |
+
+So on this iPad the web stage holds the house model in both, at the same speed. Item 3 does not reproduce here, and memory is no reason to rewrite the 3D stage for this device. What this did not cover: an iPad with less memory, a long session, a riff agent's model patches, and voice in the browser at the same time (in the app, Voz runs outside the web process). Drawing on the model with the Pencil in the app, on the page's own WebGL canvas, the user reported "marks show fine": the 2D skipping did not show up in 3D.
+
+The snapshot now reports `pageLoads` (per tab) and, in the app, `nativeApp.webProcessCrashes`, so this can be repeated on another device.
+
+Still to do:
+
+- Put numbers on the native stage against Safari: latency, missed strokes, palm rejection.
+- Step 3 (the house model in RealityKit) only if a smaller iPad or a longer session gives a reason: load time, memory and Pencil marks did not.
+- Item 6 (notifications) is not started.
+
 ## Open items you inherit
 
 - In-browser voice is the default now, and it is untested on a real iPad.

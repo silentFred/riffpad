@@ -16,6 +16,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { Bonjour } from 'bonjour-service';
 import { loadConfig, reachableAddresses, STATE_DIR, FILES_DIR } from './config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -425,7 +426,9 @@ export function startHub() {
         // The iPad transcribes when this computer cannot (or is told not to): it asks first, gets
         // `browser: true`, transcribes, and posts the clip again with its transcript.
         if (mode === 'browser' && !b.transcript) return send(res, 501, { error: b.viaHub ? 'The iPad could not transcribe, and this computer has no desertant CLI to fall back on' : 'Transcribe on the iPad', browser: !b.viaHub, hubFallback: hubFallback() });
-        if (mode === 'hub' && !vozBin) return send(res, 501, { error: 'desertant is not installed on the hub machine' });
+        // A client that transcribes on its own (the native iPad app) sends its transcript in any mode.
+        const byClient = mode === 'browser' || !!b.transcript;
+        if (!byClient && !vozBin) return send(res, 501, { error: 'desertant is not installed on the hub machine' });
         if (!b.audio) return send(res, 400, { error: 'audio (data URL) required' });
         const mime = (/^data:([^;,]+)/.exec(b.audio) || [])[1] || b.mime || 'audio/mp4';
         const ext = { 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mpeg': 'mp3', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }[mime.split(';')[0]] || 'm4a';
@@ -433,13 +436,14 @@ export function startHub() {
         const name = storeData(id, ext, decodeData(b.audio));
         const file = path.join(FILES_DIR, name);
         const t0 = Date.now();
-        let r; try { r = mode === 'browser' ? clientTranscript(b.transcript) : await transcribe(file); }
+        let r; try { r = byClient ? clientTranscript(b.transcript) : await transcribe(file); }
         catch (e) { if (e.status === 400) { fs.rmSync(file, { force: true }); return send(res, 400, { error: e.message }); } throw e; }
+        if (byClient) console.log(`voice: ${b.transcript.by === 'native' ? 'iPad app' : 'browser'} transcribed ${Number(r.durationSec || 0).toFixed(1)} s in ${Math.round(Number(b.transcript.ms) || 0)} ms${b.transcript.loadMs ? ` (model loaded in ${Math.round(b.transcript.loadMs)} ms)` : ''}`);
         return send(res, 200, {
           id, audioUrl: `/files/${name}`, audioPath: file, text: (r.text || '').trim(), durationSec: r.durationSec,
           words: (r.words || []).map((w) => [Math.round(w.start * 100) / 100, Math.round(w.end * 100) / 100, w.text]),
           sentences: (r.sentences || []).map((x) => [Math.round(x.start * 100) / 100, Math.round(x.end * 100) / 100, x.text]),
-          ms: mode === 'browser' ? Math.round(Number(b.transcript.ms) || 0) : Date.now() - t0, by: mode,
+          ms: byClient ? Math.round(Number(b.transcript.ms) || 0) : Date.now() - t0, by: byClient ? (b.transcript.by === 'native' ? 'native' : 'browser') : 'hub',
         });
       }
       // Public agent progress, independent of feedback consumption or item focus.
@@ -688,7 +692,21 @@ export function startHub() {
   secure?.on('error', (e) => console.error(`riffpad: HTTPS port ${httpsPort}: ${e.message}`));
   secure?.on('tlsClientError', (e, sock) => console.error(`riffpad: TLS handshake from ${sock.remoteAddress} failed: ${e.code || ''} ${e.message}`));
   secure?.listen(httpsPort, cfg.host);
+  advertise(server, cfg, secure && httpsPort);
   return server;
+}
+
+// Bonjour: the native iPad app finds the hub by name, so a changed IP address does not break it.
+// The announcement carries no token; the app pairs once with the link or QR code.
+function advertise(server, cfg, httpsPort) {
+  if (process.env.RIFFPAD_NO_BONJOUR || /^(127\.|::1$|localhost$)/.test(cfg.host)) return;
+  let bonjour;
+  try {
+    bonjour = new Bonjour({}, (e) => console.error(`riffpad: Bonjour: ${e.message}`));
+    const svc = bonjour.publish({ name: `riffpad on ${os.hostname().replace(/\.local$/, '')}${cfg.port === 7420 ? '' : ` (${cfg.port})`}`, type: 'riffpad', port: cfg.port, txt: { v: '1', web: webVersion(), ...(httpsPort ? { https: String(httpsPort) } : {}) } });
+    svc.on?.('error', (e) => console.error(`riffpad: Bonjour: ${e.message}`));
+  } catch (e) { console.error(`riffpad: Bonjour: ${e.message}`); return; }
+  server.on('close', () => { try { bonjour.unpublishAll(() => bonjour.destroy()); } catch {} });
 }
 
 function loadState() {

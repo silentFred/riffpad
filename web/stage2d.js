@@ -191,6 +191,13 @@ export class Stage2D {
         this.hooks.askLabel(r.left + sx, r.top + sy).then((label) => { if (label) { pin.label = label; this.redraw(); } });
       }
       this.redraw();
+      // In the riffpad iPad app (WKWebView) the screen sometimes kept the frame from before the Pencil
+      // lifted, although the canvas held the stroke. Reading a pixel back makes WebKit flush the canvas.
+      // Safari does not need it.
+      if (window.webkit?.messageHandlers?.riffpadNative) {
+        const flush = () => { try { this.ctx.getImageData(0, 0, 1, 1); } catch {} };
+        requestAnimationFrame(flush); setTimeout(flush, 250);
+      }
       return;
     }
     this.pointers.delete(e.pointerId);
@@ -233,7 +240,7 @@ export class Stage2D {
     const k = Math.min(1, 1600 / Math.max(this.canvas.width, this.canvas.height));
     const c = document.createElement('canvas'); c.width = Math.round(this.canvas.width * k); c.height = Math.round(this.canvas.height * k);
     const x = c.getContext('2d');
-    x.fillStyle = getComputedStyle(this.el).backgroundColor || '#f2f2f7'; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = this.stageColor || getComputedStyle(this.el).backgroundColor || '#f2f2f7';   // stageColor: set where the stage itself is see-through x.fillRect(0, 0, c.width, c.height);
     x.drawImage(this.canvas, 0, 0, c.width, c.height);
     const [l, t] = this.toDoc(0, 0), [r, b] = this.toDoc(this.cw, this.ch);
     return { image: c.toDataURL('image/jpeg', 0.85), view: { kind: '2d', zoom: Math.round(this.view.s / (Math.min(this.cw / this.docW, this.ch / this.docH) * 0.94) * 100) / 100, visible: [l / this.docW, t / this.docH, r / this.docW, b / this.docH].map((v) => Math.round(v * 1000) / 1000) } };
@@ -271,7 +278,7 @@ const round = (v) => Math.round(v * 10000) / 10000;
 export { AGENT_COLOR };
 
 // Replace a stroke's ink with the recognized shape (and arrowheads).
-function applySnap(stroke, r) {
+export function applySnap(stroke, r) {
   stroke.raw = stroke.points;
   stroke.points = r.paths[0];
   stroke.extra = r.paths.slice(1);
