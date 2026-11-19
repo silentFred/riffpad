@@ -119,6 +119,7 @@ Read [SECURITY.md](SECURITY.md) before you turn on riff agents, because they let
 - [docs/REFERENCE.md](docs/REFERENCE.md): every MCP tool, the agent panel, delivery into Codex and Claude Code, 3D model updates.
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md): settings and files.
 - [CONTRIBUTING.md](CONTRIBUTING.md): run the tests, change the code.
+- [docs/NATIVE-IOS-HANDOVER.md](docs/NATIVE-IOS-HANDOVER.md): notes on a possible native iPad app.
 
 ## Licence
 
