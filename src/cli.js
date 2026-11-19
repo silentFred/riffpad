@@ -57,6 +57,21 @@ export async function url() {
   for (const u of links) console.log(`  ${u.iface.padEnd(12)} ${u.url}`);
   console.log(await QR.toString(links[0].url, { type: 'terminal', small: true }));
   console.log(dim('The link holds your access token. Treat it like a password.'));
+  const app = s?.links?.find((l) => l.app)?.app;
+  console.log(dim(app ? 'Using the riffpad iPad app? Run `riffpad pair` for a code, or open this link on the iPad:' : 'Using the riffpad iPad app? Run `riffpad pair` for a code.'));
+  if (app) console.log(dim(`  ${app}`));
+}
+
+// A one-time code for the riffpad iPad app: it finds this computer by itself, the user types the code.
+export async function pair() {
+  const { cfg } = await start({ quiet: true });
+  const r = await fetch(`http://127.0.0.1:${cfg.port}/api/pair/start`, { method: 'POST', headers: { 'x-riffpad-token': cfg.token } });
+  if (!r.ok) throw new Error(`the hub refused (${r.status}). Is this an old hub? Run: riffpad restart`);
+  const { code, ttlSec, name } = await r.json();
+  console.log(bold('\nPair the riffpad iPad app\n'));
+  console.log(`  1. Open riffpad on the iPad and pick ${bold(name)}.`);
+  console.log(`  2. Enter this code:   ${bold(code.slice(0, 3) + ' ' + code.slice(3))}\n`);
+  console.log(dim(`The code works once and expires in ${Math.round(ttlSec / 60)} minutes. The iPad must be on the same network.`));
 }
 
 export async function doctor() {
@@ -106,6 +121,7 @@ export async function setup() {
   console.log(`   Others        command ${JSON.stringify(command)}, args ${JSON.stringify(args)}`);
   console.log('\n' + bold('2. Open riffpad on the iPad'));
   await url();
+  console.log(dim('   With the riffpad iPad app, run `riffpad pair` and type the code instead.\n'));
   console.log(bold('3. Try it'));
   console.log('   Ask your agent: "Show me a blank canvas on riffpad and wait for my sketch."\n');
   console.log(bold('Optional extras'));
@@ -117,6 +133,7 @@ export const HELP = `riffpad: a shared Apple Pencil whiteboard between you and y
 
   riffpad setup      start riffpad and show how to connect your agent and your iPad
   riffpad url        show the iPad link and QR code again
+  riffpad pair       show a code to pair the riffpad iPad app
   riffpad doctor     check what works on this computer
   riffpad config     show or change settings
   riffpad start | stop | restart

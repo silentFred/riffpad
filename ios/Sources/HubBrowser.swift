@@ -8,19 +8,23 @@ let log = Logger(subsystem: "ai.desertant.riffpad", category: "app")
 /// service name into an HTTP base URL.
 @MainActor
 final class HubBrowser: ObservableObject {
-    struct Found: Identifiable, Hashable { let name: String; var id: String { name } }
+    struct Found: Identifiable, Hashable { let name: String; let hubId: String?; var id: String { name } }
     @Published private(set) var found: [Found] = []
     private var browser: NWBrowser?
 
     func start() {
         guard browser == nil else { return }
-        let b = NWBrowser(for: .bonjour(type: "_riffpad._tcp", domain: nil), using: .tcp)
+        let b = NWBrowser(for: .bonjourWithTXTRecord(type: "_riffpad._tcp", domain: nil), using: .tcp)
         b.browseResultsChangedHandler = { [weak self] results, _ in
-            let names = results.compactMap { r -> String? in
-                if case let .service(name, _, _, _) = r.endpoint { return name }
-                return nil
+            var list: [Found] = []
+            for r in results {
+                guard case let .service(name, _, _, _) = r.endpoint, !list.contains(where: { $0.name == name }) else { continue }
+                var id: String?
+                if case let .bonjour(txt) = r.metadata { id = txt["id"] }
+                list.append(Found(name: name, hubId: id))
             }
-            Task { @MainActor in self?.found = Set(names).sorted().map(Found.init) }
+            list.sort { $0.name < $1.name }
+            Task { @MainActor in self?.found = list }
         }
         b.stateUpdateHandler = { state in log.info("bonjour browser: \(String(describing: state), privacy: .public)") }
         b.start(queue: .main)

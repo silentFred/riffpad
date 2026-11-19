@@ -143,6 +143,12 @@ Shape snapping works on the native stage. A passive touch tracker on the canvas 
 
 Known gaps: the agent's marks are part of the picture under the ink (they blur when zoomed far in), and the exported image is drawn by the page, so its ink looks slightly different from PencilKit's.
 
+### Pairing
+
+The app pairs once, in one of four ways: a 6-digit code (`riffpad pair`, or the agent's `riffpad_connect`), a pasted link, a `riffpad://` link opened on the iPad, or the QR code. Codes are redeemed at `POST /api/pair`, the only route without a token (rules in SECURITY.md, test in `test/pair.mjs`). Bluetooth was considered and left out: a Node hub cannot be a Bluetooth accessory without native add-ons, the hub may be in another room, and Bonjour already finds it.
+
+Found along the way: the Mac's host name changed several times a day (`Someones-MacBook-Pro-65`, then `-1513`, …), and a killed hub stayed in the Bonjour list. The hub now uses the Mac's computer name, announces a fixed `id` (a hash of the token), and withdraws its announcement when it stops. The app matches its hub by that id. The app's list of computers also did not refresh until something else redrew the screen, which is why discovery looked slow in the Simulator; it now appears within seconds.
+
 ### The house model: app against Safari (item 3)
 
 The current house model (99 MB as GLB, 1.6 million triangles, 736 meshes, 238 textures with 67 MB of image data), shown from a scratch hub on the Mac, on the same iPad Pro (M1):

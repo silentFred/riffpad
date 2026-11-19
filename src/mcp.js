@@ -203,7 +203,10 @@ export async function startMcp() {
     const s = await ensureHub();
     const urls = (s.links || s.urls.map((u) => ({ iface: u.iface, http: u.url }))).map((l) => ({ iface: l.iface, url: `${l.https || l.http}/?t=${cfg.token}`, http: `${l.http}/?t=${cfg.token}`, https: l.https }));
     const caNote = urls[0]?.https ? `\nHTTPS is needed for the microphone (voice notes). Install the CA once on the iPad: open ${urls[0].http.split('/?')[0]}/ca.crt, then Settings > Profile Downloaded > Install, then Settings > General > About > Certificate Trust Settings > enable "riffpad local CA".` : '';
-    const content = [text(`Connected iPads: ${s.clients}. Voice transcription: ${s.voz ? `on (Desert Ant voz, ${s.voice === 'browser' ? 'on the iPad' : 'on this computer'})` : 'off (see riffpad doctor)'}\nOpen on the iPad (same network or Tailscale), then Share > Add to Home Screen for full screen:\n${urls.map((u) => `  ${u.iface}: ${u.url}${u.https ? `\n    (plain HTTP, no mic: ${u.http})` : ''}`).join('\n')}${caNote}`)];
+    // A one-time code for the riffpad iPad app, in case the user has it.
+    const pairCode = await api('POST', '/api/pair/start').catch(() => null);
+    const appNote = pairCode ? `\nUsing the riffpad iPad app instead of Safari? In the app, pick "${pairCode.name}" and enter the code ${pairCode.code.slice(0, 3)} ${pairCode.code.slice(3)} (works once, expires in ${Math.round(pairCode.ttlSec / 60)} minutes).` : '';
+    const content = [text(`Connected iPads: ${s.clients}. Voice transcription: ${s.voz ? `on (Desert Ant voz, ${s.voice === 'browser' ? 'on the iPad' : 'on this computer'})` : 'off (see riffpad doctor)'}\nOpen on the iPad (same network or Tailscale), then Share > Add to Home Screen for full screen:\n${urls.map((u) => `  ${u.iface}: ${u.url}${u.https ? `\n    (plain HTTP, no mic: ${u.http})` : ''}`).join('\n')}${caNote}${appNote}`)];
     if (urls[0]) {
       const png = await QRCode.toDataURL(urls[0].url, { margin: 1, width: 360 });
       content.push({ type: 'image', data: png.split(',')[1], mimeType: 'image/png' });

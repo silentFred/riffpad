@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import VisionKit
 
@@ -5,7 +6,12 @@ import VisionKit
 struct RiffpadApp: App {
     @StateObject private var model = AppModel()
     var body: some Scene {
-        WindowGroup { RootView().environmentObject(model).task { await model.connect() } }
+        WindowGroup {
+            RootView().environmentObject(model)
+                .task { await model.connect() }
+                // riffpad://host:port/?t=… from `riffpad url`, AirDrop, Messages or Notes: pair with it.
+                .onOpenURL { url in Task { await model.open(link: url.absoluteString) } }
+        }
     }
 }
 
@@ -13,9 +19,13 @@ struct RiffpadApp: App {
 final class AppModel: ObservableObject {
     enum Phase: Equatable { case finding, board(URL), unreachable(String), pairing }
     @Published var phase: Phase = .finding
+    @Published var pairError: String?
     let browser = HubBrowser()
+    private var browserChanges: AnyCancellable?
 
     init() {
+        // Views watch this model; pass on the browser's changes so the list of computers updates at once.
+        browserChanges = browser.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-RiffpadForget") { HubStore.forget() }
         #endif
@@ -23,36 +33,69 @@ final class AppModel: ObservableObject {
         Task.detached { _ = try? await VoiceEngine.shared.prepare() }   // download and warm Voz early
     }
 
-    /// Back to the paired hub: by Bonjour name first (survives a new IP address), else the last address.
+    /// Back to the paired hub: found on the network by its id (or name), else at the last address.
     func connect() async {
         guard let hub = HubStore.hub, let token = HubStore.token else { phase = .pairing; return }
         phase = .finding
         var base = hub.lastBase
-        if let name = hub.serviceName {
-            for _ in 0..<3 {
-                if let u = await HubBrowser.resolve(name) { base = u; break }
-                try? await Task.sleep(for: .seconds(1))
-            }
+        for _ in 0..<3 {
+            // The id survives a renamed computer; the name is for hubs paired before ids existed.
+            let name = browser.found.first { $0.hubId != nil && $0.hubId == hub.hubId }?.name ?? hub.serviceName
+            if let name, let u = await HubBrowser.resolve(name) { base = u; break }
+            try? await Task.sleep(for: .seconds(1))
         }
         guard await HubStore.check(base: base, token: token) else {
             phase = .unreachable("riffpad is not answering at \(base.host() ?? base.absoluteString). Is it running on your computer, on the same network?")
             return
         }
-        if base != hub.lastBase { HubStore.hub = SavedHub(serviceName: hub.serviceName, lastBase: base) }
+        var hubId = hub.hubId, name = browser.found.first { $0.hubId != nil && $0.hubId == hub.hubId }?.name ?? hub.serviceName
+        if hubId == nil, let who = await HubStore.identity(base: base, token: token) { hubId = who.id; name = who.name ?? name }
+        let now = SavedHub(serviceName: name, lastBase: base, hubId: hubId)
+        if now != hub { HubStore.hub = now }
         phase = .board(Self.boardURL(base, token))
     }
 
-    /// Pair with a link or QR code, optionally for a hub found on the network. Returns an error to show.
-    func pair(link: String, serviceName: String?) async -> String? {
+    /// Pair with a code from `riffpad pair` (or the agent), for a hub found on the network.
+    func pair(code: String, hub: HubBrowser.Found) async -> String? {
+        guard let base = await HubBrowser.resolve(hub.name) else { return "Could not reach \(hub.name). Is the iPad on the same network?" }
+        var req = URLRequest(url: base.appendingPathComponent("api/pair"), timeoutInterval: 8)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["code": code, "device": UIDevice.current.name])
+        guard let (data, res) = try? await URLSession.shared.data(for: req) else { return "Could not reach \(hub.name)." }
+        let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        guard (res as? HTTPURLResponse)?.statusCode == 200, let token = body["token"] as? String else {
+            return body["error"] as? String ?? "This version of riffpad on your computer cannot pair with a code. Update it, or use a link."
+        }
+        save(base: base, token: token, name: hub.name, hubId: body["id"] as? String ?? hub.hubId)
+        return nil
+    }
+
+    /// Pair with a link or QR code: http(s)://…/?t=… or riffpad://…/?t=…, optionally for a hub found on
+    /// the network. Returns an error to show.
+    func pair(link: String, hub: HubBrowser.Found?) async -> String? {
         guard let parsed = HubStore.parse(link: link) else { return "That is not a riffpad link. Run `riffpad url` on your computer and copy the link." }
+        // Prefer the hub the link names, found on the network now; its address in the link may be stale.
+        let named = browser.found.first { (parsed.hubId != nil && $0.hubId == parsed.hubId) || $0.name == parsed.name } ?? hub
         var base = parsed.base
-        if let serviceName, let u = await HubBrowser.resolve(serviceName) { base = u }
+        if let named, let u = await HubBrowser.resolve(named.name) { base = u }
         guard let base else { return "Pick your computer from the list first." }
         guard await HubStore.check(base: base, token: parsed.token) else { return "riffpad at \(base.host() ?? "") did not accept that link." }
-        HubStore.token = parsed.token
-        HubStore.hub = SavedHub(serviceName: serviceName ?? (browser.found.count == 1 ? browser.found[0].name : nil), lastBase: base)
-        phase = .board(Self.boardURL(base, parsed.token))
+        save(base: base, token: parsed.token, name: named?.name ?? parsed.name ?? (browser.found.count == 1 ? browser.found[0].name : nil), hubId: parsed.hubId ?? named?.hubId)
         return nil
+    }
+
+    /// A riffpad link opened from outside the app: pair with it, whatever was paired before.
+    func open(link: String) async {
+        pairError = nil
+        if let error = await pair(link: link, hub: nil) { pairError = error; phase = .pairing }
+    }
+
+    private func save(base: URL, token: String, name: String?, hubId: String?) {
+        HubStore.token = token
+        HubStore.hub = SavedHub(serviceName: name, lastBase: base, hubId: hubId)
+        pairError = nil
+        phase = .board(Self.boardURL(base, token))
     }
 
     func forget() { HubStore.forget(); phase = .pairing }
@@ -90,7 +133,8 @@ struct RootView: View {
 
 struct PairView: View {
     @EnvironmentObject var model: AppModel
-    @State private var selected: String?
+    @State private var selected: HubBrowser.Found?
+    @State private var code = ""
     @State private var link = ""
     @State private var error: String?
     @State private var busy = false
@@ -104,34 +148,54 @@ struct PairView: View {
                         Label("Looking for riffpad on this network…", systemImage: "antenna.radiowaves.left.and.right").foregroundStyle(.secondary)
                     }
                     ForEach(model.browser.found) { hub in
-                        Button { selected = hub.name } label: {
-                            HStack { Label(hub.name, systemImage: "desktopcomputer"); Spacer(); if selected == hub.name { Image(systemName: "checkmark") } }
+                        Button { selected = hub } label: {
+                            HStack { Label(hub.name, systemImage: "desktopcomputer"); Spacer(); if selected?.name == hub.name { Image(systemName: "checkmark") } }
                         }
                     }
                 } header: { Text("Your computer") } footer: { Text("Start riffpad on your computer with `riffpad start`.") }
+
+                if let selected {
+                    Section {
+                        TextField("123 456", text: $code)
+                            .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                            .font(.system(size: 28, weight: .semibold, design: .monospaced))
+                            .onChange(of: code) { _, v in
+                                let digits = String(v.filter(\.isNumber).prefix(6))
+                                if digits != v { code = digits }
+                                if digits.count == 6, !busy { submit { await model.pair(code: digits, hub: selected) } }
+                            }
+                        Button { submit { await model.pair(code: code, hub: selected) } } label: { busy ? AnyView(ProgressView()) : AnyView(Text("Connect").bold()) }
+                            .disabled(code.count != 6 || busy)
+                    } header: { Text("Code") } footer: { Text("Run `riffpad pair` on your computer, or ask your agent to connect the iPad. The code works once.") }
+                }
+
+                if let error = error ?? model.pairError { Section { Text(error).foregroundStyle(.red) } }
+
                 Section {
-                    TextField("http://…:7420/?t=…", text: $link).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                    PasteButton(payloadType: String.self) { strings in
+                        guard let s = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+                        Task { @MainActor in link = s; submit { await model.pair(link: s, hub: selected) } }
+                    }
                     if DataScannerViewController.isSupported {
                         Button { scanning = true } label: { Label("Scan the QR code", systemImage: "qrcode.viewfinder") }
                     }
-                } header: { Text("Link") } footer: { Text("Once only. Run `riffpad url` on your computer, or scan the QR code from `riffpad setup`.") }
-                if let error { Section { Text(error).foregroundStyle(.red) } }
-                Section {
-                    Button { submit(link) } label: { busy ? AnyView(ProgressView()) : AnyView(Text("Connect").bold()) }.disabled(link.isEmpty || busy)
-                }
+                    TextField("http://…:7420/?t=…", text: $link).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                        .onSubmit { submit { await model.pair(link: link, hub: selected) } }
+                } header: { Text("Or use a link") } footer: { Text("Copy the link from `riffpad url` on your Mac and paste it here, scan the QR code from `riffpad setup`, or open the riffpad:// link it prints on the iPad (AirDrop, Messages, Notes).") }
             }
             .navigationTitle("Connect riffpad")
             .sheet(isPresented: $scanning) {
-                QRScanner { code in scanning = false; link = code; submit(code) }.ignoresSafeArea()
+                QRScanner { found in scanning = false; link = found; submit { await model.pair(link: found, hub: selected) } }.ignoresSafeArea()
             }
-            .onAppear { if selected == nil, model.browser.found.count == 1 { selected = model.browser.found[0].name } }
-            .onChange(of: model.browser.found) { _, f in if selected == nil, f.count == 1 { selected = f[0].name } }
+            .onAppear { if selected == nil, model.browser.found.count == 1 { selected = model.browser.found[0] } }
+            .onChange(of: model.browser.found) { _, f in if selected == nil, f.count == 1 { selected = f[0] } }
         }
     }
 
-    private func submit(_ s: String) {
+    private func submit(_ attempt: @escaping () async -> String?) {
+        guard !busy else { return }
         busy = true; error = nil
-        Task { error = await model.pair(link: s, serviceName: selected); busy = false }
+        Task { error = await attempt(); busy = false; if error != nil { code = "" } }
     }
 }
 

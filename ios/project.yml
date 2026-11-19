@@ -28,6 +28,10 @@ targets:
         NSCameraUsageDescription: Scan the QR code that riffpad shows on your computer.
         NSLocalNetworkUsageDescription: riffpad finds the computer that runs your agent on this network.
         NSBonjourServices: [_riffpad._tcp]
+        CFBundleURLTypes:
+          # riffpad://host:port/?t=…: links from `riffpad url` open the app paired.
+          - CFBundleURLName: riffpad
+            CFBundleURLSchemes: [riffpad]
         NSAppTransportSecurity:
           # The hub is a computer on your own network, served over plain HTTP.
           NSAllowsLocalNetworking: true

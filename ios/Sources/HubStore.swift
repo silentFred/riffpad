@@ -6,6 +6,7 @@ import Security
 struct SavedHub: Codable, Equatable {
     var serviceName: String?
     var lastBase: URL
+    var hubId: String? = nil      // the hub's fixed id from its Bonjour record (see `hubId` in src/hub.js)
 }
 
 enum HubStore {
@@ -41,17 +42,28 @@ enum HubStore {
 
     static func forget() { hub = nil; token = nil }
 
-    /// A riffpad link (`http://pc:7420/?t=…`, the HTTPS one from the QR code, or a bare token) split into
-    /// an HTTP base and the token. The HTTPS link maps to HTTP on the default port pair (port - 23).
-    static func parse(link raw: String) -> (base: URL?, token: String)? {
+    /// A riffpad link split into an HTTP base, the token, and the hub's name and id when the link has them.
+    /// Takes `http://pc:7420/?t=…`, the HTTPS one from the QR code (HTTP is on port - 23), the app link
+    /// `riffpad://pc:7420/?t=…&name=…&id=…`, or a bare token.
+    static func parse(link raw: String) -> (base: URL?, token: String, name: String?, hubId: String?)? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let c = URLComponents(string: s), let host = c.host,
               let t = c.queryItems?.first(where: { $0.name == "t" })?.value, !t.isEmpty else {
-            return s.range(of: #"^[A-Za-z0-9_-]{16,64}$"#, options: .regularExpression) != nil ? (nil, s) : nil
+            return s.range(of: #"^[A-Za-z0-9_-]{16,64}$"#, options: .regularExpression) != nil ? (nil, s, nil, nil) : nil
         }
         var port = c.port ?? 7420
         if c.scheme == "https" { port -= 23 }
-        return (URL(string: "http://\(host.contains(":") ? "[\(host)]" : host):\(port)"), t)
+        let q = { (k: String) in c.queryItems?.first(where: { $0.name == k })?.value }
+        return (URL(string: "http://\(host.contains(":") ? "[\(host)]" : host):\(port)"), t, q("name"), q("id"))
+    }
+
+    /// The hub's fixed id and name, for apps paired before hubs had ids.
+    static func identity(base: URL, token: String) async -> (id: String, name: String?)? {
+        var req = URLRequest(url: base.appendingPathComponent("api/status"), timeoutInterval: 5)
+        req.setValue(token, forHTTPHeaderField: "x-riffpad-token")
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = j["id"] as? String else { return nil }
+        return (id, j["name"] as? String)
     }
 
     /// True when the hub at `base` accepts `token`.

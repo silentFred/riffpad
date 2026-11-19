@@ -89,6 +89,7 @@ By default your agent asks for feedback and waits. Two things make the loop quic
 ```bash
 riffpad setup      # start riffpad and show how to connect
 riffpad url        # the iPad link and QR code again
+riffpad pair       # a code for the riffpad iPad app (it finds this computer by itself)
 riffpad doctor     # what works on this computer, and how to fix what does not
 riffpad config     # every setting, and how to change it
 riffpad stop       # stop riffpad (it starts again when your agent needs it)

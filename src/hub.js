@@ -8,7 +8,7 @@ import { createRiffAgents } from './riff-agent.js';
 import { glbNodes, applyNodePatch, MAX_PATCH_BYTES } from './model-patches.js';
 import https from 'node:https';
 import os from 'node:os';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { ensureTls, CA_CRT } from './tls.js';
 import { SHAPES_DIR, LITERT_WASM_DIR, SHAPES_BUNDLE, shapesAvailable, ensureShapesBundle, warmCompression, serveCompressed, modelFile, VOZ_DIR, VOZ_BUNDLE_DIR, ORT_DIR, vozBrowserAvailable, ensureVozBundle } from './assets.js';
 import fs from 'node:fs';
@@ -179,7 +179,9 @@ export function startHub() {
   secure?.on('upgrade', onUpgrade);
   const links = () => reachableAddresses(cfg.port).map((a) => {
     const host = new URL(a.url).hostname;
-    return { iface: a.iface, http: `http://${host}:${cfg.port}`, https: secure ? `https://${host}:${httpsPort}` : null };
+    // app: opens the riffpad iPad app paired (same token as the http link).
+    return { iface: a.iface, http: `http://${host}:${cfg.port}`, https: secure ? `https://${host}:${httpsPort}` : null,
+      app: `riffpad://${host.includes(':') ? `[${host}]` : host}:${cfg.port}/?t=${cfg.token}&name=${encodeURIComponent(serviceName(cfg.port))}&id=${hubId(cfg.token)}` };
   });
 
   // ---------- transcription (Desert Ant voz, run as a CLI) ----------
@@ -342,6 +344,33 @@ export function startHub() {
   const audit = (req, what) => console.log(`${new Date().toISOString()} ${what} | from ${req.socket.remoteAddress} via ${req.headers['x-riffpad-token'] ? 'agent/API token' : 'tablet cookie'} | ${String(req.headers['user-agent'] || '').slice(0, 80)}`);
 
   // ---------- routes ----------
+  // ---------- pairing codes ----------
+  // The iPad app finds this hub by Bonjour, then the user types a code shown on this computer
+  // (`riffpad pair`, or riffpad_connect for the agent). A code works once and lives 2 minutes;
+  // 5 wrong tries burn it and wrong codes overall are limited to 10 a minute.
+  const PAIR_TTL = Number(process.env.RIFFPAD_PAIR_TTL_MS) || 120000;
+  let pairing = null;
+  const pairFailures = [];
+  const newPairCode = () => {
+    pairing = { code: String(crypto.randomInt(0, 1e6)).padStart(6, '0'), expires: Date.now() + PAIR_TTL, tries: 0 };
+    return { code: pairing.code, expiresAt: new Date(pairing.expires).toISOString(), ttlSec: Math.round(PAIR_TTL / 1000), name: serviceName(cfg.port), id: hubId(cfg.token) };
+  };
+  const redeemPairCode = (code, device) => {
+    const now = Date.now();
+    while (pairFailures.length && now - pairFailures[0] > 60000) pairFailures.shift();
+    if (pairFailures.length >= 10) return [429, { error: 'Too many wrong codes. Wait a minute, then try again.' }];
+    const fail = (error) => { pairFailures.push(now); return [403, { error }]; };
+    if (!pairing || now > pairing.expires) { pairing = null; return fail('No pairing code is active. Run `riffpad pair` on your computer for a new one.'); }
+    const given = Buffer.from(String(code ?? '').replace(/\D/g, '').padEnd(6, ' ').slice(0, 6)), want = Buffer.from(pairing.code);
+    if (!crypto.timingSafeEqual(given, want)) {
+      if (++pairing.tries >= 5) pairing = null;
+      return fail(pairing ? 'That code is not right.' : 'That code is not right, and it is used up. Run `riffpad pair` for a new one.');
+    }
+    pairing = null;
+    console.log(`riffpad: paired ${String(device || 'a device').slice(0, 60)} with a code`);
+    return [200, { token: cfg.token, name: serviceName(cfg.port), id: hubId(cfg.token) }];
+  };
+
   async function handle(req, res) {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
@@ -405,14 +434,21 @@ export function startHub() {
       }
       if (req.method === 'GET' && p === '/manifest.webmanifest') return serveFile(res, path.join(WEB_DIR, 'manifest.webmanifest'));
 
+      if (req.method === 'POST' && p === '/api/pair') {
+        const b = await readJson(req);
+        const [code, body] = redeemPairCode(b.code, b.device);
+        return send(res, code, body);
+      }
+
       if (!authed(req, url)) return send(res, 401, { error: 'unauthorized' });
+      if (req.method === 'POST' && p === '/api/pair/start') return send(res, 200, newPairCode());
 
       if (req.method === 'GET' && p.startsWith('/files/')) {
         const f = safeJoin(FILES_DIR, p.slice(7));
         return f ? serveFile(res, f, { 'cache-control': 'private, max-age=31536000, immutable' }) : send(res, 404, 'nf');
       }
       if (req.method === 'GET' && p === '/api/status') {
-        return send(res, 200, { ok: true, pid: process.pid, clients: wss.clients.size, items: state.items.length, pendingFeedback: pendingFeedback().length, urls: reachableAddresses(cfg.port), links: links(), voz: voiceReady(), voice: voiceMode(), shapes: shapesAvailable() });
+        return send(res, 200, { ok: true, id: hubId(cfg.token), name: serviceName(cfg.port), pid: process.pid, clients: wss.clients.size, items: state.items.length, pendingFeedback: pendingFeedback().length, urls: reachableAddresses(cfg.port), links: links(), voz: voiceReady(), voice: voiceMode(), shapes: shapesAvailable() });
       }
       if (req.method === 'GET' && p === '/api/links') {
         return send(res, 200, { links: links().map((l) => ({ ...l, httpsWithToken: l.https && `${l.https}/?t=${cfg.token}` })), caUrl: secure ? '/ca.crt' : null, voz: voiceReady(), voice: voiceMode() });
@@ -668,7 +704,7 @@ export function startHub() {
       }
       if (req.method === 'POST' && p === '/api/shutdown') {
         send(res, 200, { ok: true });
-        setTimeout(() => process.exit(0), 100);
+        setTimeout(() => quit(0), 100);
         return;
       }
       return send(res, 404, { error: 'not found' });
@@ -696,6 +732,20 @@ export function startHub() {
   return server;
 }
 
+// The hub's name on the network, as the iPad app lists it. On a Mac the computer name, because the
+// host name changes with the network there.
+let computerName = null;
+const serviceName = (port) => {
+  if (computerName === null) {
+    computerName = os.hostname().replace(/\.local$/, '');
+    if (process.platform === 'darwin') { try { computerName = execFileSync('scutil', ['--get', 'ComputerName'], { encoding: 'utf8', timeout: 2000 }).trim() || computerName; } catch {} }
+  }
+  return `riffpad on ${computerName}${port === 7420 ? '' : ` (${port})`}`;
+};
+// A fixed id for this hub, so the app finds it again even if its name changes. A hash of the token,
+// which reveals nothing about the token.
+const hubId = (token) => crypto.createHash('sha256').update('riffpad-hub:' + token).digest('hex').slice(0, 12);
+
 // Bonjour: the native iPad app finds the hub by name, so a changed IP address does not break it.
 // The announcement carries no token; the app pairs once with the link or QR code.
 function advertise(server, cfg, httpsPort) {
@@ -703,10 +753,21 @@ function advertise(server, cfg, httpsPort) {
   let bonjour;
   try {
     bonjour = new Bonjour({}, (e) => console.error(`riffpad: Bonjour: ${e.message}`));
-    const svc = bonjour.publish({ name: `riffpad on ${os.hostname().replace(/\.local$/, '')}${cfg.port === 7420 ? '' : ` (${cfg.port})`}`, type: 'riffpad', port: cfg.port, txt: { v: '1', web: webVersion(), ...(httpsPort ? { https: String(httpsPort) } : {}) } });
+    const svc = bonjour.publish({ name: serviceName(cfg.port), type: 'riffpad', port: cfg.port, txt: { v: '1', id: hubId(cfg.token), web: webVersion(), ...(httpsPort ? { https: String(httpsPort) } : {}) } });
     svc.on?.('error', (e) => console.error(`riffpad: Bonjour: ${e.message}`));
   } catch (e) { console.error(`riffpad: Bonjour: ${e.message}`); return; }
-  server.on('close', () => { try { bonjour.unpublishAll(() => bonjour.destroy()); } catch {} });
+  // Say goodbye on the network when the hub stops, so iPads drop it from their list right away.
+  withdraw = (done) => { try { bonjour.unpublishAll(() => { try { bonjour.destroy(); } catch {} done(); }); } catch { done(); } };
+  server.on('close', () => withdraw(() => {}));
+  for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => quit(0));
+}
+
+// Stop the hub: withdraw the Bonjour announcement first (at most half a second), then exit.
+let withdraw = null;
+function quit(code) {
+  if (!withdraw) process.exit(code);
+  const t = setTimeout(() => process.exit(code), 500);
+  withdraw(() => { clearTimeout(t); process.exit(code); });
 }
 
 function loadState() {

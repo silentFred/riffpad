@@ -6,7 +6,7 @@ The details behind the [README](../README.md). Agents that use riffpad read [AGE
 
 | Tool | Purpose |
 |---|---|
-| `riffpad_connect` | Start the hub, return iPad links + QR image, connected device count |
+| `riffpad_connect` | Start the hub, return iPad links + QR image, connected device count, and a one-time code for the riffpad iPad app |
 | `riffpad_show_image` | Push png/jpg/webp/gif/svg from `path`, `url` or `data_base64`, with a title, message and optional marks |
 | `riffpad_show_model` | Push glb/stl/obj/ply (self-contained gltf). `up_axis` y or z (z is the default for stl/ply) |
 | `riffpad_blank_canvas` | Ask the user to sketch |
