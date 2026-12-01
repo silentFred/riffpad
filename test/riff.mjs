@@ -72,7 +72,7 @@ try {
   const first = JSON.parse((await until(() => fs.existsSync(log) && fs.readFileSync(log, 'utf8').trim().split('\n')[0])));
   assert.equal(first.configDir, cfgDir, 'uses the configured Claude account'); assert.equal(fs.realpathSync(first.cwd), fs.realpathSync(proj));
   assert(first.args.includes('--session-id') && !first.args.includes('--resume'), 'warm start with a fresh session');
-  assert(first.args.includes('--strict-mcp-config'), 'only the riffpad tools are loaded');
+  assert(first.args.includes('--strict-mcp-config'), 'only the RiffPad tools are loaded');
   const mcp = JSON.parse(first.args[first.args.indexOf('--mcp-config') + 1]).mcpServers.riffpad.env;
   assert.equal(mcp.RIFFPAD_PORT, String(port)); assert.equal(mcp.RIFFPAD_HOME, env.RIFFPAD_HOME); assert(mcp.RIFFPAD_RIFF_SESSION);
   assert.match(first.args[first.args.indexOf('--append-system-prompt') + 1], /make\.sh/);

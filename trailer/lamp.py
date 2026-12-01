@@ -1,4 +1,4 @@
-# Pendant lamp for the riffpad trailer. v1 = full lamp; v2 patch = wider, lower shade and longer cord.
+# Pendant lamp for the RiffPad trailer. v1 = full lamp; v2 patch = wider, lower shade and longer cord.
 import bpy, math, sys
 out = sys.argv[sys.argv.index('--') + 1]
 def clear():

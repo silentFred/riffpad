@@ -1,7 +1,7 @@
-# riffpad for iPad: a native shell around the hub's web app (option B in docs/NATIVE-IOS-HANDOVER.md).
+# RiffPad for iPad: a native shell around the hub's web app (option B in docs/NATIVE-IOS-HANDOVER.md).
 # Generate the Xcode project with `xcodegen` in this folder. Signing: pass DEVELOPMENT_TEAM to xcodebuild
 # or pick a team in Xcode; it is not stored here.
-name: Riffpad
+name: RiffPad
 options:
   deploymentTarget:
     iOS: "18.0"
@@ -11,7 +11,7 @@ packages:
     url: https://github.com/Desert-Ant-Labs/desert-ant-core.git
     from: 6.0.0
 targets:
-  Riffpad:
+  RiffPad:
     type: application
     platform: iOS
     sources:
@@ -28,15 +28,15 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: riffpad
+        CFBundleDisplayName: RiffPad
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: Logo
         NSMicrophoneUsageDescription: Voice notes are recorded and turned into text on this iPad, then sent with your marks.
-        NSCameraUsageDescription: Scan the QR code that riffpad shows on your computer.
-        NSLocalNetworkUsageDescription: riffpad finds the computer that runs your agent on this network.
+        NSCameraUsageDescription: Scan the QR code that RiffPad shows on your computer.
+        NSLocalNetworkUsageDescription: RiffPad finds the computer that runs your agent on this network.
         NSBonjourServices: [_riffpad._tcp]
         DAL_API_KEY: $(DAL_API_KEY)
         CFBundleURLTypes:

@@ -1,8 +1,8 @@
-# Handover: should riffpad have a native iPad app?
+# Handover: should RiffPad have a native iPad app?
 
-Written 19 November 2026 for the agent that takes riffpad over on the Mac. The question to answer is whether a native iPadOS app would serve better than the web app in `web/`. This file gives you what exists, what hurts, and a cheap way to find out.
+Written 19 November 2026 for the agent that takes RiffPad over on the Mac. The question to answer is whether a native iPadOS app would serve better than the web app in `web/`. This file gives you what exists, what hurts, and a cheap way to find out.
 
-Read first: [README](../README.md) for what riffpad is, [REFERENCE](REFERENCE.md) for the tools, [AGENT-GUIDE](AGENT-GUIDE.md) for what agents send and receive, `CLAUDE.md` for the code layout.
+Read first: [README](../README.md) for what RiffPad is, [REFERENCE](REFERENCE.md) for the tools, [AGENT-GUIDE](AGENT-GUIDE.md) for what agents send and receive, `CLAUDE.md` for the code layout.
 
 ## What exists
 
@@ -133,7 +133,7 @@ For image and sketch items the app now draws with PencilKit (`ios/Sources/Stage2
 - The native canvas sits behind the web view. The page turns transparent over the stage, and the web view lets touches through there, except where the page floats something (the palette, the Agent panel, a menu). `web/stage2d-native.js` reports those rectangles.
 - PencilKit draws, erases, pans and zooms. Each stroke goes to the page as the same stroke data as before (document pixels, a pressure that reproduces the thickness), so undo, redo, clear, drafts, the annotated image and the Send are unchanged. Pins are placed natively and labelled by the page.
 - A double-tap or squeeze on the Pencil switches to the eraser and back.
-- 3D items still use the page's own stage. `-RiffpadWebInk YES` as a launch argument keeps the page's canvas for 2D too, to compare the two.
+- 3D items still use the page's own stage. `-RiffPadWebInk YES` as a launch argument keeps the page's canvas for 2D too, to compare the two.
 
 Checked in the Simulator with finger drawing: draw, erase, undo, a labelled pin, pinch zoom, a restored draft, an image with agent marks, and a Send whose strokes, pin and image match the screen.
 
@@ -153,7 +153,7 @@ Found along the way: the Mac's host name changed several times a day (`Someones-
 
 The current house model (99 MB as GLB, 1.6 million triangles, 736 meshes, 238 textures with 67 MB of image data), shown from a scratch hub on the Mac, on the same iPad Pro (M1):
 
-| What | riffpad app | Safari |
+| What | RiffPad app | Safari |
 |---|---|---|
 | First load, from the agent's show call to the render receipt | 5.5 s | not timed |
 | Reload until the model is ready, four times | 4.2 to 4.3 s | 4.2 to 4.6 s |
@@ -172,7 +172,7 @@ Still to do:
 ## 1 December 2026: SDK 6, the logo, and polish
 
 - **Desert Ant SDK 6.0.0** everywhere (was 4.3.0): the Swift package in the app, and `@desert-ant-labs/shapes` and `voz` for the page. Shapes has a new model (weights v2.2.0, under `litert-int8/`), so the hub's model proxy now fetches that revision into its own cache folder, and the page knows the new kinds (check, bracket and zigzag on hold; cross and plus need two strokes). License 1.2 asks for a free API key in regular use: the `desertAntKey` setting, or `Secrets.xcconfig` for the app. Without a key everything still runs. Checked: a rectangle and a check mark recognized in headless Chromium through the hub, and in the Simulator app a hold-to-snap rectangle and a voice note on Voz 6.
-- **The logo**: one Pencil stroke circling a blue dot on the dotted canvas, drawn by `scripts/build-icon.mjs`. It is the app icon (light, dark, tinted), the launch and pairing screens, the web icon and the README.
+- **The name and the logo**: the product is written RiffPad (the command, the settings, `riffpad://` links and the agent tools stay lowercase). The logo is a desert at dawn in Desert Ant's colours, made to look like a grainy photograph with soft gradients. A trail of light runs along the ridge of the front dune to a flare at the summit: desert and creation. It is drawn by `scripts/build-icon.mjs`. It is the app icon (light, dark, tinted), the launch and pairing screens, the web icon and the README.
 - **In the app**: a ⋯ menu in the sidebar (which computer, reload, pair with another computer; there was no way back to pairing before). A voice note that waits for the model now says so ("Getting the voice model… 40%"). The recorder is prepared ahead: in the Simulator recording started 13 ms after the tap, which should cure the clipped first syllable, not yet confirmed on the iPad. The native stage has the page's dotted background.
 - Still open from before: numbers for the Pencil against Safari, notifications, the agent's marks blurring when zoomed far in. New option: SDK 6 has a native Swift Shapes, which could replace the page's Shapes for the native stage (no LiteRT in the web view).
 

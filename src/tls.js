@@ -32,7 +32,7 @@ export function ensureTls(port) {
     fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
     if (!fs.existsSync(CA_CRT) || !fs.existsSync(CA_KEY)) {
       openssl(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3650',
-        '-keyout', CA_KEY, '-out', CA_CRT, '-subj', `/CN=riffpad local CA (${os.hostname()})/O=riffpad`,
+        '-keyout', CA_KEY, '-out', CA_CRT, '-subj', `/CN=RiffPad local CA (${os.hostname()})/O=RiffPad`,
         '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
       fs.chmodSync(CA_KEY, 0o600);
     }
@@ -47,7 +47,7 @@ export function ensureTls(port) {
         'subjectAltName=' + [...sans.dns.map((d) => `DNS:${d}`), ...sans.ips.map((i) => `IP:${i}`)].join(','),
       ].join('\n'));
       const csr = path.join(DIR, 'server.csr');
-      openssl(['req', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', KEY, '-out', csr, '-subj', `/CN=${os.hostname()}/O=riffpad`]);
+      openssl(['req', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', KEY, '-out', csr, '-subj', `/CN=${os.hostname()}/O=RiffPad`]);
       // Apple requires TLS server certificates to be valid for 825 days or fewer.
       openssl(['x509', '-req', '-in', csr, '-CA', CA_CRT, '-CAkey', CA_KEY, '-CAcreateserial', '-days', '397', '-sha256', '-extfile', ext, '-out', CRT]);
       fs.chmodSync(KEY, 0o600);

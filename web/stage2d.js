@@ -191,7 +191,7 @@ export class Stage2D {
         this.hooks.askLabel(r.left + sx, r.top + sy).then((label) => { if (label) { pin.label = label; this.redraw(); } });
       }
       this.redraw();
-      // In the riffpad iPad app (WKWebView) the screen sometimes kept the frame from before the Pencil
+      // In the RiffPad iPad app (WKWebView) the screen sometimes kept the frame from before the Pencil
       // lifted, although the canvas held the stroke. Reading a pixel back makes WebKit flush the canvas.
       // Safari does not need it.
       if (window.webkit?.messageHandlers?.riffpadNative) {

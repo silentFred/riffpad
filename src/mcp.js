@@ -45,7 +45,7 @@ async function ensureHub() {
 async function spawnHub() {
   let s = await hubUp();
   if (s) return s;
-  if (process.env.RIFFPAD_URL) throw new Error(`riffpad hub not reachable at ${BASE}`);
+  if (process.env.RIFFPAD_URL) throw new Error(`RiffPad hub not reachable at ${BASE}`);
   const log = fs.openSync(path.join(STATE_DIR, 'hub.log'), 'a');
   const child = spawn(process.execPath, [BIN, 'serve'], { detached: true, stdio: ['ignore', log, log], env: process.env });
   child.unref();
@@ -53,7 +53,7 @@ async function spawnHub() {
     await new Promise((r) => setTimeout(r, 150));
     if ((s = await hubUp())) return s;
   }
-  throw new Error(`riffpad hub did not start; see ${path.join(STATE_DIR, 'hub.log')}`);
+  throw new Error(`RiffPad hub did not start; see ${path.join(STATE_DIR, 'hub.log')}`);
 }
 
 function loadSource({ path: p, url, data_base64, format }) {
@@ -84,9 +84,9 @@ async function fetchSource(url, format) {
 }
 
 const text = (s) => ({ type: 'text', text: typeof s === 'string' ? s : JSON.stringify(s, null, 2) });
-// One line the agent can trust as the outcome; riffpad is a black box to it.
+// One line the agent can trust as the outcome; RiffPad is a black box to it.
 const renderLine = (r, clients) => {
-  if (!clients) return ' Saved on the board. No iPad is connected, so it shows when the user opens riffpad (call riffpad_connect for the link).';
+  if (!clients) return ' Saved on the board. No iPad is connected, so it shows when the user opens RiffPad (call riffpad_connect for the link).';
   if (!r) return ' Saved; it is not open on the iPad and loads when the user opens it.';
   if (r.ok) return ` Rendered on the iPad in ${(r.ms / 1000).toFixed(1)} s.`;
   if (r.timedOut) return ' The iPad has not reported rendering yet (it may be asleep or still loading). It is saved and will show when ready; do not resend.';
@@ -113,10 +113,10 @@ const mark = z.object({
   width: z.number().optional().describe('stroke width in screen px, default 3'),
 }).describe('A mark drawn by the agent on top of an item');
 
-const INSTRUCTIONS = `riffpad is a shared visual whiteboard between you and the user on their iPad (Apple Pencil).
+const INSTRUCTIONS = `RiffPad is a shared visual whiteboard between you and the user on their iPad (Apple Pencil).
 Loop: put something on the board (riffpad_show_image / riffpad_show_model / riffpad_blank_canvas), optionally draw on it yourself (riffpad_annotate), then call riffpad_wait_for_feedback. The user draws and writes on the iPad and taps Send; you receive the annotated image plus structured strokes, pins and their note. Iterate.
 When the user wants automatic feedback, connect each review item to this conversation with riffpad_agent_connection (explicit Codex thread UUID). Each Send enters the chat queue and is read with riffpad_read_feedback; do not keep a consuming waiter in the background. Queue acceptance and actual agent read are separate receipts.
-riffpad is a black box: do not read its source, test it or check that it rendered. Show and update results say whether the iPad rendered the item; that is the confirmation.
+RiffPad is a black box: do not read its source, test it or check that it rendered. Show and update results say whether the iPad rendered the item; that is the confirmation.
 While working, use riffpad_agent_update for concise public progress (actions, findings, checks). This streams to the iPad activity transcript without stealing its view.
 For 3D items the user's strokes and pins are projected onto the model surface, so feedback includes model-space coordinates.
 The user can also start threads from the iPad (a sketch or a photo); those arrive through riffpad_wait_for_feedback without an item_id filter.
@@ -141,7 +141,7 @@ async function pushLoop(server, listening) {
           sent.add(f.id);
           if (!still.has(f.id)) continue;
           await server.server.notification({ method: 'notifications/claude/channel', params: {
-            content: `The user tapped Send on riffpad item "${f.title || f.itemId}". Call riffpad_read_feedback with feedback_id "${f.id}", then act on it (post a one-line plan with riffpad_agent_update first).${f.note ? `\nTheir note: ${f.note}` : ''}`,
+            content: `The user tapped Send on RiffPad item "${f.title || f.itemId}". Call riffpad_read_feedback with feedback_id "${f.id}", then act on it (post a one-line plan with riffpad_agent_update first).${f.note ? `\nTheir note: ${f.note}` : ''}`,
             meta: { feedback_id: f.id, item_id: f.itemId, kind: f.kind || 'item' } } });
         }
       }
@@ -151,11 +151,11 @@ async function pushLoop(server, listening) {
 }
 
 const CHANNEL_INSTRUCTIONS = `
-In Claude Code with riffpad loaded as a channel, a Send on an item you showed arrives by itself as <channel source="riffpad" feedback_id="..." item_id="...">. When one arrives, call riffpad_read_feedback with that feedback_id and act on it; do not keep riffpad_wait_for_feedback running. If no channel event arrives, wait or check as usual.`;
+In Claude Code with RiffPad loaded as a channel, a Send on an item you showed arrives by itself as <channel source="riffpad" feedback_id="..." item_id="...">. When one arrives, call riffpad_read_feedback with that feedback_id and act on it; do not keep riffpad_wait_for_feedback running. If no channel event arrives, wait or check as usual.`;
 
 export async function startMcp() {
   // 'claude/channel' lets this server push a Send into an open Claude Code session
-  // (research preview: the session must load riffpad as a channel). Other clients ignore it.
+  // (research preview: the session must load RiffPad as a channel). Other clients ignore it.
   const server = new McpServer({ name: 'riffpad', version: '0.1.0' }, { instructions: INSTRUCTIONS + CHANNEL_INSTRUCTIONS, capabilities: { experimental: { 'claude/channel': {} } } });
   const listening = new Set();   // items this session showed or asked to follow
 
@@ -197,15 +197,15 @@ export async function startMcp() {
 
   server.registerTool('riffpad_connect', {
     title: 'Connect the iPad',
-    description: 'Start the riffpad hub if needed and return the URL(s) and a QR code the user opens on their iPad. Also reports whether an iPad is connected.',
+    description: 'Start the RiffPad hub if needed and return the URL(s) and a QR code the user opens on their iPad. Also reports whether an iPad is connected.',
     inputSchema: {},
   }, async () => {
     const s = await ensureHub();
     const urls = (s.links || s.urls.map((u) => ({ iface: u.iface, http: u.url }))).map((l) => ({ iface: l.iface, url: `${l.https || l.http}/?t=${cfg.token}`, http: `${l.http}/?t=${cfg.token}`, https: l.https }));
-    const caNote = urls[0]?.https ? `\nHTTPS is needed for the microphone (voice notes). Install the CA once on the iPad: open ${urls[0].http.split('/?')[0]}/ca.crt, then Settings > Profile Downloaded > Install, then Settings > General > About > Certificate Trust Settings > enable "riffpad local CA".` : '';
-    // A one-time code for the riffpad iPad app, in case the user has it.
+    const caNote = urls[0]?.https ? `\nHTTPS is needed for the microphone (voice notes). Install the CA once on the iPad: open ${urls[0].http.split('/?')[0]}/ca.crt, then Settings > Profile Downloaded > Install, then Settings > General > About > Certificate Trust Settings > enable "RiffPad local CA".` : '';
+    // A one-time code for the RiffPad iPad app, in case the user has it.
     const pairCode = await api('POST', '/api/pair/start').catch(() => null);
-    const appNote = pairCode ? `\nUsing the riffpad iPad app instead of Safari? In the app, pick "${pairCode.name}" and enter the code ${pairCode.code.slice(0, 3)} ${pairCode.code.slice(3)} (works once, expires in ${Math.round(pairCode.ttlSec / 60)} minutes).` : '';
+    const appNote = pairCode ? `\nUsing the RiffPad iPad app instead of Safari? In the app, pick "${pairCode.name}" and enter the code ${pairCode.code.slice(0, 3)} ${pairCode.code.slice(3)} (works once, expires in ${Math.round(pairCode.ttlSec / 60)} minutes).` : '';
     const content = [text(`Connected iPads: ${s.clients}. Voice transcription: ${s.voz ? `on (Desert Ant voz, ${s.voice === 'browser' ? 'on the iPad' : 'on this computer'})` : 'off (see riffpad doctor)'}\nOpen on the iPad (same network or Tailscale), then Share > Add to Home Screen for full screen:\n${urls.map((u) => `  ${u.iface}: ${u.url}${u.https ? `\n    (plain HTTP, no mic: ${u.http})` : ''}`).join('\n')}${caNote}${appNote}`)];
     if (urls[0]) {
       const png = await QRCode.toDataURL(urls[0].url, { margin: 1, width: 360 });

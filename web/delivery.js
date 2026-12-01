@@ -14,7 +14,7 @@ export function deliveryReceipt(feedback, now = Date.now()) {
   }
   if (status === 'queued' && wake === 'started' && !(queuedAt && now - queuedAt > 3 * STALL_MS)) {
     return { id:feedback.id, status:'queued', label:'Agent started',
-      detail: feedback.delivery.wakeNote || 'riffpad woke your Codex chat and it is working. The turn runs in the background: reopen the chat in Codex to see it there.' };
+      detail: feedback.delivery.wakeNote || 'RiffPad woke your Codex chat and it is working. The turn runs in the background: reopen the chat in Codex to see it there.' };
   }
   if (status === 'queued' && wake === 'busy' && !(queuedAt && now - queuedAt > 3 * STALL_MS)) {
     return { id:feedback.id, status:'queued', label:'Queued in Codex', detail:'Your chat is mid-task. It reads this Send at its next stopping point.' };

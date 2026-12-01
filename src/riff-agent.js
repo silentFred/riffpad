@@ -1,7 +1,7 @@
 // Dedicated riff agents: one small Claude Code session per board item, owned by the hub.
 //
 // Why: a round through the user's main chat is slow because that chat carries a huge
-// context and other work. A riff agent has a short brief, only the riffpad tools plus
+// context and other work. A riff agent has a short brief, only the RiffPad tools plus
 // the project folder, and it is already running when the user taps Send:
 //   Send -> the hub writes one line to the agent's stdin -> it reads the Send and works.
 // Its text streams to the iPad's Agent panel as it is produced.
@@ -22,7 +22,7 @@ const IDLE_STOP_MS = 30 * 60 * 1000;
 export const RIFF_MODES = ['auto', 'acceptEdits', 'plan'];
 export const RIFF_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
-const systemPrompt = (item, brief) => `You are the riff agent for ONE item on the user's riffpad board: "${item.title || item.id}" (item ${item.id}).
+const systemPrompt = (item, brief) => `You are the riff agent for ONE item on the user's RiffPad board: "${item.title || item.id}" (item ${item.id}).
 The user is on their iPad with an Apple Pencil, waiting. Each message tells you they tapped Send. Be fast.
 
 Every round:
@@ -31,7 +31,7 @@ Every round:
 3. Make the smallest change that does it, then put the result on the board: riffpad_update_model for changed parts of a GLB, otherwise riffpad_show_image / riffpad_show_model with a versioned title ("…, v2").
 4. End with one short sentence: what changed, and anything you could not do.
 
-Rules: riffpad is a black box. Do not read its source, test it or check that it rendered; tool results are the confirmation. Do not call riffpad_wait_for_feedback or riffpad_get_feedback: Sends are delivered to you. Do not start unrelated work or long investigations. If the request is unclear, ask one short question as your final sentence instead of guessing. Your text is shown to the user as plain text: no markdown tables or code blocks unless needed.
+Rules: RiffPad is a black box. Do not read its source, test it or check that it rendered; tool results are the confirmation. Do not call riffpad_wait_for_feedback or riffpad_get_feedback: Sends are delivered to you. Do not start unrelated work or long investigations. If the request is unclear, ask one short question as your final sentence instead of guessing. Your text is shown to the user as plain text: no markdown tables or code blocks unless needed.
 
 Brief from the user's main agent:
 ${brief}`;
@@ -48,7 +48,7 @@ export function createRiffAgents({ state, save, publish, activity, home, port, c
   };
 
   function mcpConfig(item) {
-    // Pin the agent's riffpad tools to THIS hub, and tell the bridge which item it serves
+    // Pin the agent's RiffPad tools to THIS hub, and tell the bridge which item it serves
     // so new versions it shows stay with the same riff agent.
     return JSON.stringify({ mcpServers: { riffpad: { command: process.execPath, args: [BIN],
       env: { RIFFPAD_HOME: home, RIFFPAD_PORT: String(port), RIFFPAD_RIFF_SESSION: item.riffAgent.sessionId } } } });

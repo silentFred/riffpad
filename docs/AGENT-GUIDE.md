@@ -1,16 +1,16 @@
-# Driving riffpad: a guide for agents
+# Driving RiffPad: a guide for agents
 
-riffpad is a shared whiteboard between you and the user's iPad (Apple Pencil). You put an image, a blank canvas or a 3D model on the board. The user draws, pins, types or talks, then taps **Send**. You get the annotated image plus structured data, and you answer with a new version, your own marks, or by moving their view. This guide is what you need to run that loop well. It was written from real sessions on 15 Nov 2026.
+RiffPad is a shared whiteboard between you and the user's iPad (Apple Pencil). You put an image, a blank canvas or a 3D model on the board. The user draws, pins, types or talks, then taps **Send**. You get the annotated image plus structured data, and you answer with a new version, your own marks, or by moving their view. This guide is what you need to run that loop well. It was written from real sessions on 15 Nov 2026.
 
 ## Speed and trust (read this first)
 
 The user is waiting on the iPad, so every round should be quick.
 
-- **riffpad is a black box.** Do not read its source or docs beyond this guide, test it, or check that it rendered. Each tool result is the confirmation: show and update calls wait for the iPad and say "Rendered on the iPad in 2.3 s", or give the error. riffpad reports its own failures.
+- **RiffPad is a black box.** Do not read its source or docs beyond this guide, test it, or check that it rendered. Each tool result is the confirmation: show and update calls wait for the iPad and say "Rendered on the iPad in 2.3 s", or give the error. RiffPad reports its own failures.
 - **Handle a Send before unrelated work** in the same chat. Better still, keep one chat per review job. A chat that also does other tasks makes every step slower, and queued Sends wait for its current turn.
 - **Post a one-line plan within a minute** of reading a Send (`riffpad_agent_update`), then work.
 - **Push the smallest change:** `riffpad_update_model` with only the changed parts of a GLB, not a whole new model.
-- **Check your own design once at most** (for example one `riffpad_ipad_snapshot` from the user's angle), not riffpad.
+- **Check your own design once at most** (for example one `riffpad_ipad_snapshot` from the user's angle), not RiffPad.
 
 ### Hand an item to a riff agent (fastest loop)
 
@@ -18,15 +18,15 @@ For quick back-and-forth on one item, call `riffpad_riff_agent { item_id, action
 
 ### How a Send reaches you
 
-- **Codex, connected item** (`riffpad_agent_connection`): the Send is queued in your chat. If the chat is idle, riffpad wakes it and the turn starts within a second; if you are mid-turn, you get it at your next stopping point.
+- **Codex, connected item** (`riffpad_agent_connection`): the Send is queued in your chat. If the chat is idle, RiffPad wakes it and the turn starts within a second; if you are mid-turn, you get it at your next stopping point.
 - **Claude Code with channels on:** a Send on an item you showed arrives as `<channel source="riffpad" feedback_id="…">`. Call `riffpad_read_feedback` with that ID. Use `riffpad_follow` for items another session showed.
 - **Otherwise:** `riffpad_wait_for_feedback` (blocking) or `riffpad_get_feedback`.
 
 ## 0. Check the setup
 
 - The tools are named `riffpad_*`. They come from the MCP server `riffpad`. If they are missing, ask the user to run `riffpad setup`, which prints the line that registers it with their agent, and then to restart the session.
-- Call `riffpad_connect` first. It starts the hub if needed and reports `Connected iPads`. If the count is 0, ask the user to open riffpad on the iPad (the Home Screen icon, or the HTTPS link that `riffpad_connect` prints). Do not continue a feedback loop with no iPad connected: your waits will only time out.
-- HTTPS matters: the microphone (voice notes) only works on the HTTPS link (port 7443). The iPad already trusts the riffpad certificate.
+- Call `riffpad_connect` first. It starts the hub if needed and reports `Connected iPads`. If the count is 0, ask the user to open RiffPad on the iPad (the Home Screen icon, or the HTTPS link that `riffpad_connect` prints). Do not continue a feedback loop with no iPad connected: your waits will only time out.
+- HTTPS matters: the microphone (voice notes) only works on the HTTPS link (port 7443). The iPad already trusts the RiffPad certificate.
 
 ## 1. The loop
 
@@ -45,7 +45,7 @@ For quick back-and-forth on one item, call `riffpad_riff_agent { item_id, action
 
 When the user asks for ongoing feedback without prompting you to check, call `riffpad_agent_connection` with `action:"connect"`, `item_id`, and the **explicit current Codex thread UUID** (`CODEX_THREAD_ID` when available). Do not guess a chat name or route all shared-board items to yourself. Connect each new version you create; incremental model patches keep the existing item's connection. This schedules existing unread sends for that item as well as future Sends.
 
-Each Send then enters the existing chat's queue, even when no riffpad tool call is waiting. The queued message tells you to call `riffpad_read_feedback {feedback_id}`. Read that ID, inspect its image/marks/camera, acknowledge with `riffpad_agent_update`, and continue the work. **Already read** means check the conversation for existing work; do not repeat an edit. Reading is an acknowledgement, not completion. Keep public progress accurate and post `done` when the actual work is verified.
+Each Send then enters the existing chat's queue, even when no RiffPad tool call is waiting. The queued message tells you to call `riffpad_read_feedback {feedback_id}`. Read that ID, inspect its image/marks/camera, acknowledge with `riffpad_agent_update`, and continue the work. **Already read** means check the conversation for existing work; do not repeat an edit. Reading is an acknowledgement, not completion. Keep public progress accurate and post `done` when the actual work is verified.
 
 `riffpad_agent_connection {action:"status", item_id}` reports the destination and each Send's delivery receipt. `queued` means the Codex CLI accepted the message; it does **not** prove the host woke an idle chat. Verify automatic pickup on the actual host before promising unattended replies. This bridge deliberately does not launch a second Codex daemon/agent to force a turn into a chat owned by the desktop. If it stays queued, report that host limitation rather than claiming to be listening. For non-Codex clients, use the wait/get loop.
 
@@ -97,7 +97,7 @@ camera          3D only: position, target, up, fov, aspect, in model coordinates
 view            2D: width/height. 3D: format, upAxis, modelBox {min,max}
 ```
 
-- **Model coordinates** are the file's own coordinates: whatever the GLB, STL or PLY uses, before riffpad rotates it for display. For GLB that is glTF (y up).
+- **Model coordinates** are the file's own coordinates: whatever the GLB, STL or PLY uses, before RiffPad rotates it for display. For GLB that is glTF (y up).
 - **`onSurface`** is the fraction of a stroke that landed on the mesh. Strokes drawn around a part (a loop around a leg) are often partly off the surface (0.5 is normal). Points that miss sit on a plane facing the camera.
 - **`shape`**: if the user snapped a stroke (hold the Pencil still, or auto-snap), you get its kind (line, curve, arrow, rectangle, ellipse, triangle, diamond, pentagon, hexagon, star, heart, cloud). In 2D you also get normalized geometry (corners, center, radii, arrow Bézier, which end has the head). Treat a snapped rectangle as "this region", and an arrow as "move this from there to here".
 - **`timeline`** lines up speech and drawing. "Make this thicker" said during stroke 2 means stroke 2 marks "this".
@@ -131,7 +131,7 @@ For 3D items, use `{ "type": "pin", "position": [x, y, z], "label": "…" }` and
 | `fit` | |
 | `ui` | `sidebar`, `show_agent_marks`, `finger_draw`, `tool`, `color`, `width`, `callout` (true opens the unified Agent panel, false closes it), `wireframe` (3D model as wireframe or shaded; the user has the same toggle at the top left of the 3D view) |
 | `toast` | `text`: a short notice on screen |
-| `reload` | reloads the page, for example after riffpad itself changed |
+| `reload` | reloads the page, for example after RiffPad itself changed |
 
 Good habits:
 - After pushing a new version, show the same angle the user drew from: `view` with `position` and `target` from their feedback `camera`.
@@ -147,7 +147,7 @@ Good habits:
 2. Seed with faces whose centroid falls inside the polygon and that are visible from the camera (a raycast hits them first).
 3. Flood-fill to connected faces that are also inside the polygon. This takes in the far side of a leg, but not parts that only lie behind the loop.
 
-Then recolour, select, cut or move those faces. Run it from the riffpad folder (it uses riffpad's three.js):
+Then recolour, select, cut or move those faces. Run it from the RiffPad folder (it uses RiffPad's three.js):
 
 ```bash
 node docs/examples/paint-loop.mjs in.ply out.ply <feedback-id> [stroke-index] [#hex]
@@ -193,11 +193,11 @@ Updates persist and replay when opening/reconnecting. Only the changed GLB is do
 ## 8. When something is off
 
 - `riffpad_connect` shows the hub's links and voice/shape status. Hub log: `~/.riffpad/hub.log`. Restart: `riffpad restart` (or `riffpad stop`; the next tool call starts it again).
-- iPad page shows a certificate warning: the riffpad CA is not trusted. `TLS ... certificate unknown` lines in the hub log confirm it.
+- iPad page shows a certificate warning: the RiffPad CA is not trusted. `TLS ... certificate unknown` lines in the hub log confirm it.
 - A control call says "tablet did not answer": the iPad is asleep, or runs an old page. Ask the user to wake it, or send `reload`.
 
 ## Optional water material metadata
 
-For horizontal, world-Y-up water surfaces, export a standard glTF physical material (transmission, IOR around 1.333, restrained thickness, low roughness), with material `extras.riffpadSurface = {version:1,type:"water"}`. Riffpad adds animated world-metric normals and a small planar reflection of the actual scene. `type:"water-bed"` animates the material’s `map` as a grayscale, non-colour caustic pattern over its base colour; supply continuous metric UVs for fallback in other viewers. These are recognized data tags, never embedded shader code. Existing glTF materials remain the fallback outside Riffpad.
+For horizontal, world-Y-up water surfaces, export a standard glTF physical material (transmission, IOR around 1.333, restrained thickness, low roughness), with material `extras.riffpadSurface = {version:1,type:"water"}`. RiffPad adds animated world-metric normals and a small planar reflection of the actual scene. `type:"water-bed"` animates the material’s `map` as a grayscale, non-colour caustic pattern over its base colour; supply continuous metric UVs for fallback in other viewers. These are recognized data tags, never embedded shader code. Existing glTF materials remain the fallback outside RiffPad.
 
 Water animation is limited to 30 fps and sleeps when no tagged surface is visible or the document is hidden. Reflections are 512 × 512 and update at 5 Hz. The exported thickness controls screen-space refraction distance; it is not a construction depth. Keep it small enough to avoid sampling coping from outside a basin. The effect assumes world-Y-up horizontal water and does not support tilted or animated water geometry. Incremental patches install/remove effects without replacing the stage or drafts.

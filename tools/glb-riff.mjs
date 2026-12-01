@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// glb-riff: fast review edits on a GLB from riffpad feedback, as small patches.
+// glb-riff: fast review edits on a GLB from RiffPad feedback, as small patches.
 //
 //   node tools/glb-riff.mjs info   <model.glb>
 //   node tools/glb-riff.mjs nodes  <model.glb> [--query text] [--near x,y,z] [--limit 20]     find parts by name or place

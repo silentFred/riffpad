@@ -14,8 +14,8 @@ struct BoardView: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let config = WKWebViewConfiguration()
         // The page draws 2D items natively when it sees this (web/stage2d-native.js).
-        // `-RiffpadWebInk YES` keeps the page's own canvas, to compare the two.
-        if !UserDefaults.standard.bool(forKey: "RiffpadWebInk") {
+        // `-RiffPadWebInk YES` keeps the page's own canvas, to compare the two.
+        if !UserDefaults.standard.bool(forKey: "RiffPadWebInk") {
             config.userContentController.addUserScript(WKUserScript(source: "window.__riffpadNativeCaps = { stage2d: true };", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         config.allowsInlineMediaPlayback = true
@@ -120,7 +120,7 @@ struct BoardView: UIViewRepresentable {
             while let next = top.presentedViewController { top = next }
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
             let host = loadedURL.flatMap { u in u.host().map { "\($0):\(u.port ?? 80)" } } ?? ""
-            let sheet = UIAlertController(title: hubName, message: "Connected at \(host)\nriffpad \(version)", preferredStyle: .actionSheet)
+            let sheet = UIAlertController(title: hubName, message: "Connected at \(host)\nRiffPad \(version)", preferredStyle: .actionSheet)
             sheet.addAction(UIAlertAction(title: "Reload the board", style: .default) { [weak web] _ in web?.reload() })
             sheet.addAction(UIAlertAction(title: "Pair with another computer…", style: .destructive) { [weak self] _ in self?.onUnpair() })
             sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))

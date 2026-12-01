@@ -13,14 +13,14 @@ export function feedbackPrompt(feedback, item) {
   const env = { RIFFPAD_HOME:STATE_DIR, ...(process.env.RIFFPAD_PORT ? { RIFFPAD_PORT:process.env.RIFFPAD_PORT } : {}) };
   const command = Object.entries(env).map(([key,value]) => `${key}=${shellQuote(value)}`).join(' ');
   return [
-    `New feedback sent by the user through riffpad. Feedback ID: ${feedback.id}.`,
+    `New feedback sent by the user through RiffPad. Feedback ID: ${feedback.id}.`,
     `Item: ${item.title || item.id} (${item.id}).`,
     'Continue this existing conversation and implement the feedback within its authorized scope. Handle this Send before unrelated work in this chat: the user is waiting on the iPad.',
     `1. Call riffpad_read_feedback with feedback_id ${JSON.stringify(feedback.id)} and read the annotated image, note, camera and marks.`,
     '2. Within a minute, post a one-line plan with riffpad_agent_update.',
     '3. Make the change, then push the smallest result: riffpad_update_model for changed GLB parts, otherwise a new versioned item.',
-    'riffpad is a black box: do not read its source or docs, test it, or check that it rendered. Its tool results are the confirmation and it reports failures itself. Check your own design once at most, not riffpad.',
-    `If riffpad tools are not exposed, run: ${command} node ${shellQuote(CLI)} call riffpad_read_feedback '${JSON.stringify({ feedback_id: feedback.id })}'`,
+    'RiffPad is a black box: do not read its source or docs, test it, or check that it rendered. Its tool results are the confirmation and it reports failures itself. Check your own design once at most, not RiffPad.',
+    `If RiffPad tools are not exposed, run: ${command} node ${shellQuote(CLI)} call riffpad_read_feedback '${JSON.stringify({ feedback_id: feedback.id })}'`,
     'The feedback ID is stable: if the tool reports it was already read, do not repeat edits; check the conversation for the existing work. Do not leave a background feedback waiter running.',
     '', 'User note from iPad:', String(feedback.note || '(Drawing / pin / voice feedback; inspect the full feedback.)').slice(0, 12000),
   ].join('\n');
@@ -57,7 +57,7 @@ export function createAgentDelivery({ state, save, publish, deliver = queueCodex
     const note = (patch) => { Object.assign(d, patch, { updatedAt: now() }); save(); publish(); };
     Promise.resolve().then(() => wake({ threadId: d.threadId, onEvent: (e) => {
       if (e.type === 'started') note({ wake: 'started', wakeAt: now() });
-      else if (e.type === 'declined') note({ wakeNote: 'Codex asked for an approval that riffpad cannot give. Open the chat in Codex to continue.' });
+      else if (e.type === 'declined') note({ wakeNote: 'Codex asked for an approval that RiffPad cannot give. Open the chat in Codex to continue.' });
     } })).then((r) => {
       if (d.wake !== 'started') note({ wake: r.woke, ...(r.error ? { wakeError: r.error } : {}) });
     }).catch((e) => note({ wake: 'failed', wakeError: e.message }));

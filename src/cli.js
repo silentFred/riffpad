@@ -18,7 +18,7 @@ export function which(name) {
   }
   return null;
 }
-// How to launch riffpad from another program: the short name when it is on PATH, the full path otherwise.
+// How to launch RiffPad from another program: the short name when it is on PATH, the full path otherwise.
 export function launchCommand() {
   const onPath = which('riffpad');
   try { if (onPath && fs.realpathSync(onPath) === fs.realpathSync(BIN)) return { command: 'riffpad', args: [] }; } catch {}
@@ -35,8 +35,8 @@ export async function start({ quiet = false } = {}) {
     spawn(process.execPath, [BIN, 'serve'], { detached: true, stdio: ['ignore', log, log], env: process.env }).unref();
     for (let i = 0; i < 40 && !s; i++) { await new Promise((r) => setTimeout(r, 150)); s = await status(cfg); }
     if (!s) throw new Error(`The hub did not start. Look at ${path.join(STATE_DIR, 'hub.log')}`);
-    if (!quiet) console.log(green('✓') + ` riffpad is running on port ${cfg.port}`);
-  } else if (!quiet) console.log(green('✓') + ` riffpad is already running on port ${cfg.port}`);
+    if (!quiet) console.log(green('✓') + ` RiffPad is running on port ${cfg.port}`);
+  } else if (!quiet) console.log(green('✓') + ` RiffPad is already running on port ${cfg.port}`);
   return { cfg, status: s };
 }
 export async function stop() {
@@ -58,18 +58,18 @@ export async function url() {
   console.log(await QR.toString(links[0].url, { type: 'terminal', small: true }));
   console.log(dim('The link holds your access token. Treat it like a password.'));
   const app = s?.links?.find((l) => l.app)?.app;
-  console.log(dim(app ? 'Using the riffpad iPad app? Run `riffpad pair` for a code, or open this link on the iPad:' : 'Using the riffpad iPad app? Run `riffpad pair` for a code.'));
+  console.log(dim(app ? 'Using the RiffPad iPad app? Run `riffpad pair` for a code, or open this link on the iPad:' : 'Using the RiffPad iPad app? Run `riffpad pair` for a code.'));
   if (app) console.log(dim(`  ${app}`));
 }
 
-// A one-time code for the riffpad iPad app: it finds this computer by itself, the user types the code.
+// A one-time code for the RiffPad iPad app: it finds this computer by itself, the user types the code.
 export async function pair() {
   const { cfg } = await start({ quiet: true });
   const r = await fetch(`http://127.0.0.1:${cfg.port}/api/pair/start`, { method: 'POST', headers: { 'x-riffpad-token': cfg.token } });
   if (!r.ok) throw new Error(`the hub refused (${r.status}). Is this an old hub? Run: riffpad restart`);
   const { code, ttlSec, name } = await r.json();
-  console.log(bold('\nPair the riffpad iPad app\n'));
-  console.log(`  1. Open riffpad on the iPad and pick ${bold(name)}.`);
+  console.log(bold('\nPair the RiffPad iPad app\n'));
+  console.log(`  1. Open RiffPad on the iPad and pick ${bold(name)}.`);
   console.log(`  2. Enter this code:   ${bold(code.slice(0, 3) + ' ' + code.slice(3))}\n`);
   console.log(dim(`The code works once and expires in ${Math.round(ttlSec / 60)} minutes. The iPad must be on the same network.`));
 }
@@ -78,7 +78,7 @@ export async function doctor() {
   const cfg = loadConfig(), s = await status(cfg), rows = [];
   const add = (state, what, note) => rows.push({ state, what, note });
   const major = Number(process.versions.node.split('.')[0]);
-  add(major >= 20 ? 'ok' : 'bad', `Node.js ${process.versions.node}`, major >= 20 ? '' : 'riffpad needs Node.js 20 or newer');
+  add(major >= 20 ? 'ok' : 'bad', `Node.js ${process.versions.node}`, major >= 20 ? '' : 'RiffPad needs Node.js 20 or newer');
   add(s ? 'ok' : 'warn', s ? `Hub running on port ${cfg.port}` : 'Hub not running', s ? '' : 'riffpad start');
   if (s) add(s.clients ? 'ok' : 'warn', s.clients ? `${s.clients} iPad connected` : 'No iPad connected', s.clients ? '' : 'riffpad url   then open the link on the iPad');
   const https = !process.env.RIFFPAD_NO_HTTPS, openssl = which(process.env.RIFFPAD_OPENSSL || 'openssl');
@@ -119,21 +119,21 @@ export async function setup() {
   console.log(`   Claude Code   claude mcp add riffpad -s user -- ${line}`);
   console.log(`   Codex         add to ~/.codex/config.toml:\n                 [mcp_servers.riffpad]\n                 command = ${JSON.stringify(command)}\n                 args = ${JSON.stringify(args)}`);
   console.log(`   Others        command ${JSON.stringify(command)}, args ${JSON.stringify(args)}`);
-  console.log('\n' + bold('2. Open riffpad on the iPad'));
+  console.log('\n' + bold('2. Open RiffPad on the iPad'));
   await url();
-  console.log(dim('   With the riffpad iPad app, run `riffpad pair` and type the code instead.\n'));
+  console.log(dim('   With the RiffPad iPad app, run `riffpad pair` and type the code instead.\n'));
   console.log(bold('3. Try it'));
-  console.log('   Ask your agent: "Show me a blank canvas on riffpad and wait for my sketch."\n');
+  console.log('   Ask your agent: "Show me a blank canvas on RiffPad and wait for my sketch."\n');
   console.log(bold('Optional extras'));
   await doctor();
   console.log(dim('\nVoice notes need a one-time certificate step on the iPad: see "Voice notes" in the README.'));
 }
 
-export const HELP = `riffpad: a shared Apple Pencil whiteboard between you and your AI agent
+export const HELP = `RiffPad: a shared Apple Pencil whiteboard between you and your AI agent
 
-  riffpad setup      start riffpad and show how to connect your agent and your iPad
+  riffpad setup      start RiffPad and show how to connect your agent and your iPad
   riffpad url        show the iPad link and QR code again
-  riffpad pair       show a code to pair the riffpad iPad app
+  riffpad pair       show a code to pair the RiffPad iPad app
   riffpad doctor     check what works on this computer
   riffpad config     show or change settings
   riffpad start | stop | restart

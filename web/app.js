@@ -1,5 +1,5 @@
 import { deliveryReceipt } from './delivery.js';
-// riffpad iPad app: board list, stage switching, tools, undo, send.
+// RiffPad iPad app: board list, stage switching, tools, undo, send.
 import { Stage2D } from './stage2d.js';
 import { NativeStage2D, nativeStage2D } from './stage2d-native.js';
 import { createAgentPanel } from './agent-panel.js';
@@ -207,7 +207,7 @@ const ago = (iso) => {
   return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(iso).toLocaleDateString();
 };
 function renderMsg(it) {
-  $('#msg-title').textContent = it ? itemTitle(it) : 'riffpad';
+  $('#msg-title').textContent = it ? itemTitle(it) : 'RiffPad';
   $('#nav-sub').textContent = it ? `${it.from === 'user' ? 'You' : 'Agent'} · ${it.kind === 'model' ? (it.format || '3d').toUpperCase() + ' model' : it.kind === 'blank' ? 'Sketch' : 'Image'}` : '';
   agentPanel.render();
 }
@@ -426,7 +426,7 @@ setInterval(() => { if (pendingOpen && items.some((i) => i.id === pendingOpen)) 
 
 // ---------- voice notes (recorded here; Desert Ant voz transcribes on the hub, or here when the hub cannot) ----------
 let rec = null, voiceSide = null;   // 'browser': this iPad transcribes (the hub says so in its hello)
-// In the riffpad iPad app the microphone and Voz are native: no certificate ritual, no browser model.
+// In the RiffPad iPad app the microphone and Voz are native: no certificate ritual, no browser model.
 // The app answers these calls (WKScriptMessageHandlerWithReply) and pushes the input level.
 const native = window.webkit?.messageHandlers?.riffpadNative;
 const nativeCall = (cmd, args = {}) => native.postMessage({ cmd, ...args });

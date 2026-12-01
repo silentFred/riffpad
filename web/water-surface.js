@@ -1,4 +1,4 @@
-// Opt-in water effects shared by House Vibes and Riffpad. No executable GLB data.
+// Opt-in water effects shared by House Vibes and RiffPad. No executable GLB data.
 // Ordinary glTF physical material + maps remain usable without this extension.
 export function installWaterSurface(THREE, material, clock) {
   const spec = material.userData?.riffpadSurface;

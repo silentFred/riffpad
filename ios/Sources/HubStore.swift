@@ -42,7 +42,7 @@ enum HubStore {
 
     static func forget() { hub = nil; token = nil }
 
-    /// A riffpad link split into an HTTP base, the token, and the hub's name and id when the link has them.
+    /// A RiffPad link split into an HTTP base, the token, and the hub's name and id when the link has them.
     /// Takes `http://pc:7420/?t=…`, the HTTPS one from the QR code (HTTP is on port - 23), the app link
     /// `riffpad://pc:7420/?t=…&name=…&id=…`, or a bare token.
     static func parse(link raw: String) -> (base: URL?, token: String, name: String?, hubId: String?)? {

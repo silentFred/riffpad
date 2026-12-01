@@ -4,7 +4,7 @@ import os
 
 let log = Logger(subsystem: "ai.desertant.riffpad", category: "app")
 
-/// Finds riffpad hubs on the local network (`_riffpad._tcp`, announced by the hub) and turns a
+/// Finds RiffPad hubs on the local network (`_riffpad._tcp`, announced by the hub) and turns a
 /// service name into an HTTP base URL.
 @MainActor
 final class HubBrowser: ObservableObject {

@@ -1,9 +1,9 @@
-# riffpad trailer
+# RiffPad trailer
 
 A 48 s, 1920x1080, 60 fps trailer in the Desert Ant Labs look (desertant.com: cream paper, Inclusive Sans,
 JetBrains Mono, sand tablet bezel). Everything on the tablet is the real app on an isolated board:
 
-- the agent's moves are real riffpad API calls (show a model, progress updates, an in-place model patch),
+- the agent's moves are real RiffPad API calls (show a model, progress updates, an in-place model patch),
 - the Pencil is real pen input with pressure (Chrome DevTools `Input.dispatchMouseEvent`, `pointerType: pen`),
 - Desert Ant Shapes snaps the strokes in the page (hold still for 0.55 s),
 - the spoken note goes through Chromium's fake microphone to Desert Ant voz on the hub.
@@ -25,7 +25,7 @@ and `sfx/{scratch,snap,tap,chime}.mp3` (text-to-sound-effects).
 
 ## How it works
 
-- `stage.html` is the frame: the riffpad app in an iframe inside the bezel, the text column, a Pencil sprite,
+- `stage.html` is the frame: the RiffPad app in an iframe inside the bezel, the text column, a Pencil sprite,
   tap ripples, title and end cards. The recorder serves it on the hub's own origin (a Playwright route), so the
   app's sign-in cookie works inside the iframe.
 - `record.py` runs the timeline `S` frame by frame under Playwright's fake clock with GPU WebGL (Vulkan ANGLE):

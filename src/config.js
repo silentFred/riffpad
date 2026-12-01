@@ -18,7 +18,7 @@ export const SETTINGS = {
   httpsPort: { env: 'RIFFPAD_HTTPS_PORT', type: 'number', default: 'port + 23', help: 'HTTPS port' },
   autoArchiveDays: { env: 'RIFFPAD_AUTO_ARCHIVE_DAYS', type: 'number', default: 7, help: 'Archive untouched items after this many days (0 = never)' },
   compressModels: { env: 'RIFFPAD_NO_COMPRESS', type: 'boolean', default: true, invert: true, help: 'Compress large GLB models before they go to the iPad' },
-  bonjour: { env: 'RIFFPAD_NO_BONJOUR', type: 'boolean', default: true, invert: true, help: 'Announce the hub on the local network so the riffpad iPad app finds it' },
+  bonjour: { env: 'RIFFPAD_NO_BONJOUR', type: 'boolean', default: true, invert: true, help: 'Announce the hub on the local network so the RiffPad iPad app finds it' },
   codexWake: { env: 'RIFFPAD_CODEX_WAKE', type: 'boolean', default: true, help: 'Wake an idle Codex chat when a Send is queued for it' },
   voice: { env: 'RIFFPAD_VOICE', type: 'string', default: 'auto', choices: ['auto', 'hub', 'browser', 'off'], help: 'Where voice notes are transcribed: auto (on the iPad; this computer steps in if the iPad cannot), browser, hub or off' },
   claudeConfigDir: { env: 'RIFFPAD_CLAUDE_CONFIG_DIR', type: 'string', default: null, help: 'Claude Code config folder for riff agents (to pick an account)' },

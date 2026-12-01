@@ -1,12 +1,12 @@
-# riffpad reference
+# RiffPad reference
 
-The details behind the [README](../README.md). Agents that use riffpad read [AGENT-GUIDE.md](AGENT-GUIDE.md) instead.
+The details behind the [README](../README.md). Agents that use RiffPad read [AGENT-GUIDE.md](AGENT-GUIDE.md) instead.
 
 ## MCP tools
 
 | Tool | Purpose |
 |---|---|
-| `riffpad_connect` | Start the hub, return iPad links + QR image, connected device count, and a one-time code for the riffpad iPad app |
+| `riffpad_connect` | Start the hub, return iPad links + QR image, connected device count, and a one-time code for the RiffPad iPad app |
 | `riffpad_show_image` | Push png/jpg/webp/gif/svg from `path`, `url` or `data_base64`, with a title, message and optional marks |
 | `riffpad_show_model` | Push glb/stl/obj/ply (self-contained gltf). `up_axis` y or z (z is the default for stl/ply) |
 | `riffpad_blank_canvas` | Ask the user to sketch |
@@ -39,7 +39,7 @@ Statuses are `working`, `waiting`, `done`, and `error`. Reuse `update_id` with t
 
 ## Riff agents
 
-The fastest loop: give one board item its own small agent. The user's main agent calls `riffpad_riff_agent` with a project folder and a brief. The hub starts a dedicated Claude Code session for the item (headless, only the riffpad tools, model `sonnet` by default, permission mode `auto`). Each Send goes straight to it: the iPad shows "Got your Send" at once, then the agent's one-line plan and progress as it works, and a Stop button. New versions keep the same agent. Measured on a small image project: 6-9 s from Send to the next version.
+The fastest loop: give one board item its own small agent. The user's main agent calls `riffpad_riff_agent` with a project folder and a brief. The hub starts a dedicated Claude Code session for the item (headless, only the RiffPad tools, model `sonnet` by default, permission mode `auto`). Each Send goes straight to it: the iPad shows "Got your Send" at once, then the agent's one-line plan and progress as it works, and a Stop button. New versions keep the same agent. Measured on a small image project: 6-9 s from Send to the next version.
 
 It uses the Claude Code CLI on the hub machine. To pick the Claude account, set `claudeConfigDir` in `~/.riffpad/config.json` (or `RIFFPAD_CLAUDE_CONFIG_DIR`).
 
@@ -73,7 +73,7 @@ Draw a shape with the Pencil and keep it still for half a second: it snaps to a 
 
 Recognition is [Desert Ant Labs Shapes](https://desertant.com/models/shapes/) (`@desert-ant-labs/shapes` with LiteRT.js), running in the browser on WebAssembly. The hub serves everything: `npm install` bundles the SDK into `dist/shapes/` (`npm run build:shapes`), the 46 MB WebAssembly goes out brotli-compressed (about 15 MB, cached by the tablet after the first load), and the 1 MB model is fetched once from the pinned Hugging Face revision into `~/.riffpad/models/`. It loads on the first Pencil stroke.
 
-License: the SDK and model are under the Desert Ant Labs Source-Available License (https://license.desertant.com), not MIT. It is free below 100,000 monthly installs per model and platform, needs the attribution shown in the sidebar, and makes a license-check request when it loads (install ID, app ID and platform, never stroke content). riffpad does not bundle or redistribute the SDK or model: npm installs them, and the bundle is built locally. Remove `@desert-ant-labs/shapes` to turn shape snapping off.
+License: the SDK and model are under the Desert Ant Labs Source-Available License (https://license.desertant.com), not MIT. It is free below 100,000 monthly installs per model and platform, needs the attribution shown in the sidebar, and makes a license-check request when it loads (install ID, app ID and platform, never stroke content). RiffPad does not bundle or redistribute the SDK or model: npm installs them, and the bundle is built locally. Remove `@desert-ant-labs/shapes` to turn shape snapping off.
 
 ## Incremental 3D updates
 
@@ -81,4 +81,4 @@ Agents can now change individual parts of a large model with `riffpad_get_model_
 
 ## Water surfaces in 3D models
 
-Models can opt into animated water through the material metadata documented in `docs/AGENT-GUIDE.md`. Riffpad keeps the standard glTF physical material and adds small moving ripples, animated caustic maps and a 512 px reflection of the surrounding model. Effects render at up to 30 fps while visible; reflections update at up to 5 Hz. Untagged models retain on-demand rendering. This is a realtime approximation, with screen-space refraction limits, rather than a fluid simulation.
+Models can opt into animated water through the material metadata documented in `docs/AGENT-GUIDE.md`. RiffPad keeps the standard glTF physical material and adds small moving ripples, animated caustic maps and a 512 px reflection of the surrounding model. Effects render at up to 30 fps while visible; reflections update at up to 5 Hz. Untagged models retain on-demand rendering. This is a realtime approximation, with screen-space refraction limits, rather than a fluid simulation.

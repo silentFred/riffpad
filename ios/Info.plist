@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>riffpad</string>
+	<string>RiffPad</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -45,9 +45,9 @@
 		<string>_riffpad._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan the QR code that riffpad shows on your computer.</string>
+	<string>Scan the QR code that RiffPad shows on your computer.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>riffpad finds the computer that runs your agent on this network.</string>
+	<string>RiffPad finds the computer that runs your agent on this network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Voice notes are recorded and turned into text on this iPad, then sent with your marks.</string>
 	<key>UILaunchScreen</key>

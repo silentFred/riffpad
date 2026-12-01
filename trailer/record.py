@@ -1,8 +1,8 @@
-"""Film the riffpad trailer picture, frame by frame, against a fresh isolated board.
+"""Film the RiffPad trailer picture, frame by frame, against a fresh isolated board.
 
     python3 -I trailer/record.py [--preview] [--fps 60]
 
-Everything on the tablet is the real app: the agent's moves are real riffpad API calls, the
+Everything on the tablet is the real app: the agent's moves are real RiffPad API calls, the
 Pencil is real pen input (Chrome DevTools pen events with pressure), Shapes snaps for real in the
 page, and the voice note goes through Chromium's fake microphone to Desert Ant voz on the hub.
 The page runs under Playwright's fake clock and advances exactly one frame per screenshot, so

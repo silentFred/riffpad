@@ -1,4 +1,4 @@
-// Pairing codes for the riffpad iPad app, on a scratch board (never the live one): a code from an
+// Pairing codes for the RiffPad iPad app, on a scratch board (never the live one): a code from an
 // authenticated call gives the token once, wrong codes burn it, codes expire, guessing is limited,
 // and the links carry a riffpad:// app link.
 import assert from 'node:assert/strict';
@@ -33,7 +33,7 @@ try {
 
   // A code gives the token once.
   let c = await start();
-  assert.equal(c.status, 200); assert.match(c.code, /^\d{6}$/); assert.equal(c.ttlSec, 2); assert.match(c.name, /^riffpad on /);
+  assert.equal(c.status, 200); assert.match(c.code, /^\d{6}$/); assert.equal(c.ttlSec, 2); assert.match(c.name, /^RiffPad on /);
   const ok = await redeem(c.code.slice(0, 3) + ' ' + c.code.slice(3));   // spaces as shown on screen are fine
   assert.equal(ok.status, 200); assert.equal(ok.token, token); assert.equal(ok.name, c.name); assert.match(ok.id, /^[0-9a-f]{12}$/); assert.equal(ok.id, c.id);
   assert.equal((await redeem(c.code)).status, 403, 'a code works once');
@@ -62,7 +62,7 @@ try {
   const app = s.links.find((l) => l.app)?.app;
   if (app) {
     const u = new URL(app);
-    assert.equal(u.protocol, 'riffpad:'); assert.equal(u.searchParams.get('t'), token); assert.match(u.searchParams.get('name'), /^riffpad on /); assert.equal(u.searchParams.get('id'), ok.id);
+    assert.equal(u.protocol, 'riffpad:'); assert.equal(u.searchParams.get('t'), token); assert.match(u.searchParams.get('name'), /^RiffPad on /); assert.equal(u.searchParams.get('id'), ok.id);
   }
   console.log(`PASS pair: code needs the token, works once, burns after 5 wrong tries, expires, newest code only, guessing limited${app ? ', app link in links' : ' (no network address: app link not checked)'}`);
 } finally {

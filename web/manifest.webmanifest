@@ -1,6 +1,6 @@
 {
-  "name": "riffpad",
-  "short_name": "riffpad",
+  "name": "RiffPad",
+  "short_name": "RiffPad",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",

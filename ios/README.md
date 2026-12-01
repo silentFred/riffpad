@@ -1,4 +1,4 @@
-# riffpad for iPad
+# RiffPad for iPad
 
 An iPad app around the web app the hub already serves. The page stays the one UI for the board, the tools and the Agent panel, and the app adds what a Safari tab cannot do. The background is in [the handover notes](../docs/NATIVE-IOS-HANDOVER.md).
 
@@ -17,13 +17,13 @@ You need a Mac with Xcode 26 or newer and [XcodeGen](https://github.com/yonaskol
 ```bash
 cd ios
 xcodegen
-open Riffpad.xcodeproj
+open RiffPad.xcodeproj
 ```
 
 Pick your team under Signing & Capabilities, choose your iPad and run. From the command line:
 
 ```bash
-xcodebuild -project Riffpad.xcodeproj -scheme Riffpad -destination 'platform=iOS,name=<your iPad>' \
+xcodebuild -project RiffPad.xcodeproj -scheme RiffPad -destination 'platform=iOS,name=<your iPad>' \
   -allowProvisioningUpdates DEVELOPMENT_TEAM=<team id> PRODUCT_BUNDLE_IDENTIFIER=<your bundle id> build
 ```
 
@@ -42,7 +42,7 @@ Voice notes and shape snapping use the Desert Ant SDKs (6.0 or newer). They run 
 
 ## Use
 
-1. Start riffpad on your computer (`riffpad start`).
+1. Start RiffPad on your computer (`riffpad start`).
 2. Open the app on the iPad. Your computer shows up under **Your computer**.
 3. Run `riffpad pair` on the computer, or ask your agent to connect the iPad, and type the 6-digit code. This happens once.
 
@@ -61,9 +61,9 @@ The first voice note downloads the Voz model and prepares it for the Neural Engi
 The Simulator has no Pencil, and its microphone is the Mac's. A debug build can replace the recording with a file:
 
 ```bash
-xcrun simctl launch booted <bundle id> -RiffpadFakeAudio /path/to/clip.wav -RiffpadForget
+xcrun simctl launch booted <bundle id> -RiffPadFakeAudio /path/to/clip.wav -RiffPadForget
 ```
 
-`-RiffpadForget` clears the saved hub first. `-RiffpadWebInk YES` keeps the page's own canvas for 2D items, to compare it with the native one. Turn on **Draw with finger** in the palette to draw in the Simulator. Run a scratch hub for this, never the live board: `RIFFPAD_HOME=<empty dir> RIFFPAD_PORT=7432 node bin/riffpad.js serve`.
+`-RiffPadForget` clears the saved hub first. `-RiffPadWebInk YES` keeps the page's own canvas for 2D items, to compare it with the native one. Turn on **Draw with finger** in the palette to draw in the Simulator. Run a scratch hub for this, never the live board: `RIFFPAD_HOME=<empty dir> RIFFPAD_PORT=7432 node bin/riffpad.js serve`.
 
 The app logs to the unified log under the subsystem `ai.desertant.riffpad`: board load time, Voz load time, how long after the tap a recording started, and each transcription's speed.

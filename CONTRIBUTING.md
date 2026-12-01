@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for wanting to make riffpad better. It is a small codebase on purpose: plain Node.js for the hub, plain ES modules for the iPad app, no build step for either.
+Thanks for wanting to make RiffPad better. It is a small codebase on purpose: plain Node.js for the hub, plain ES modules for the iPad app, no build step for either.
 
 ## Find your way around
 
@@ -11,7 +11,7 @@ Thanks for wanting to make riffpad better. It is a small codebase on purpose: pl
 | `src/hub.js` | The hub: web server, WebSocket, board state |
 | `src/config.js` | Settings. Every setting is one row in `SETTINGS`. |
 | `web/` | The iPad app. The hub serves it straight from disk, so a page reload picks up your change. |
-| `tools/glb-riff.mjs` | Fast edits on a GLB from riffpad marks (used by riff agents) |
+| `tools/glb-riff.mjs` | Fast edits on a GLB from RiffPad marks (used by riff agents) |
 | `docs/` | Guides for agents and people |
 | `test/` | One file per area. Each starts its own temporary board. |
 

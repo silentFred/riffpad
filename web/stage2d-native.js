@@ -1,4 +1,4 @@
-// 2D stage for the riffpad iPad app. PencilKit draws, pans and zooms natively behind the page, which
+// 2D stage for the RiffPad iPad app. PencilKit draws, pans and zooms natively behind the page, which
 // turns transparent over the stage. This class stays the model: the draft, undo, pins, export and
 // snapshot all work as in Stage2D, so a Send carries the same data. In a browser it is never used.
 import { Stage2D, applySnap } from './stage2d.js';

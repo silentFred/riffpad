@@ -1,4 +1,4 @@
-// The riffpad hub: one long-lived HTTP + WebSocket server.
+// The RiffPad hub: one long-lived HTTP + WebSocket server.
 // - Serves the iPad web app (web/) and three.js from node_modules.
 // - Holds the board: items the agent (or the user) put up, agent marks, user feedback.
 // - Agent side talks REST (via the MCP bridge). iPad side talks WebSocket + REST.
@@ -179,7 +179,7 @@ export function startHub() {
   secure?.on('upgrade', onUpgrade);
   const links = () => reachableAddresses(cfg.port).map((a) => {
     const host = new URL(a.url).hostname;
-    // app: opens the riffpad iPad app paired (same token as the http link).
+    // app: opens the RiffPad iPad app paired (same token as the http link).
     return { iface: a.iface, http: `http://${host}:${cfg.port}`, https: secure ? `https://${host}:${httpsPort}` : null,
       app: `riffpad://${host.includes(':') ? `[${host}]` : host}:${cfg.port}/?t=${cfg.token}&name=${encodeURIComponent(serviceName(cfg.port))}&id=${hubId(cfg.token)}` };
   });
@@ -383,7 +383,7 @@ export function startHub() {
           res.writeHead(302, { location: '/', 'set-cookie': `riffpad=${encodeURIComponent(t)}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly` });
           return res.end();
         }
-        if (!authed(req, url)) return send(res, 401, 'riffpad: open the link with ?t=<token> (run `riffpad url` or ask the agent for riffpad_connect)');
+        if (!authed(req, url)) return send(res, 401, 'RiffPad: open the link with ?t=<token> (run `riffpad url` or ask the agent for riffpad_connect)');
         return serveFile(res, path.join(WEB_DIR, 'index.html'), { 'cache-control': 'no-store' });
       }
       if (req.method === 'GET' && p.startsWith('/app/')) {
@@ -740,7 +740,7 @@ const serviceName = (port) => {
     computerName = os.hostname().replace(/\.local$/, '');
     if (process.platform === 'darwin') { try { computerName = execFileSync('scutil', ['--get', 'ComputerName'], { encoding: 'utf8', timeout: 2000 }).trim() || computerName; } catch {} }
   }
-  return `riffpad on ${computerName}${port === 7420 ? '' : ` (${port})`}`;
+  return `RiffPad on ${computerName}${port === 7420 ? '' : ` (${port})`}`;
 };
 // A fixed id for this hub, so the app finds it again even if its name changes. A hash of the token,
 // which reveals nothing about the token.

@@ -34,7 +34,7 @@ final class Recorder {
     func start(level: @escaping (Float) -> Void) async throws {
         let t0 = Date()
         guard await AVAudioApplication.requestRecordPermission() else {
-            throw Failure("Microphone access is off. Turn it on in Settings > riffpad.")
+            throw Failure("Microphone access is off. Turn it on in Settings > RiffPad.")
         }
         // Off the main thread: activating the session can block for a moment.
         try await Task.detached {
@@ -57,7 +57,7 @@ final class Recorder {
     }
 
     /// Stops and returns the clip. A debug launch argument can swap in a file, so the Simulator can be tested
-    /// without speaking: `-RiffpadFakeAudio /path/to/clip.wav`.
+    /// without speaking: `-RiffPadFakeAudio /path/to/clip.wav`.
     func stop() throws -> (url: URL, durationMs: Int) {
         meter?.invalidate(); meter = nil
         guard let r = recorder else { throw Failure("Not recording") }
@@ -66,7 +66,7 @@ final class Recorder {
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         prewarm()      // ready for the next note
         #if DEBUG
-        if let fake = UserDefaults.standard.string(forKey: "RiffpadFakeAudio") { return (URL(fileURLWithPath: fake), max(ms, 1000)) }
+        if let fake = UserDefaults.standard.string(forKey: "RiffPadFakeAudio") { return (URL(fileURLWithPath: fake), max(ms, 1000)) }
         #endif
         return (r.url, ms)
     }

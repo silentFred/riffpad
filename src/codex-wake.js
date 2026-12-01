@@ -94,7 +94,7 @@ export function wakeCodexThread({ threadId, onEvent = () => {} }, env = process.
       }
       if (m.id !== undefined && m.method) {              // server asks us something
         if (DECLINE[m.method]) { declined++; write({ id: m.id, result: DECLINE[m.method] }); onEvent({ type: 'declined', method: m.method }); }
-        else write({ id: m.id, error: { code: -32601, message: 'riffpad wake client cannot answer this request' } });
+        else write({ id: m.id, error: { code: -32601, message: 'RiffPad wake client cannot answer this request' } });
         return;
       }
       if (m.params?.threadId && m.params.threadId !== threadId) return;
@@ -107,7 +107,7 @@ export function wakeCodexThread({ threadId, onEvent = () => {} }, env = process.
     });
     (async () => {
       try {
-        await call('initialize', { clientInfo: { name: 'riffpad', title: 'riffpad', version: '0.1.0' } });
+        await call('initialize', { clientInfo: { name: 'riffpad', title: 'RiffPad', version: '0.1.0' } });
         write({ method: 'initialized' });
         await call('thread/resume', { threadId, excludeTurns: true });
       } catch (e) { finish({ woke: 'failed', error: e.message }); }

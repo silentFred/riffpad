@@ -3,7 +3,7 @@
 // - big GLBs are compressed before upload and still render
 // - with no tablet connected, the result says so instead of hanging
 // - an unread queued Send turns into "Not picked up yet" after 2 minutes
-// - the Send prompt tells the agent riffpad is a black box
+// - the Send prompt tells the agent RiffPad is a black box
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
