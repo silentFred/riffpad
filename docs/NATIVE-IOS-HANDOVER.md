@@ -145,7 +145,7 @@ Known gaps: the agent's marks are part of the picture under the ink (they blur w
 
 ### Pairing
 
-The app pairs once, in one of four ways: a 6-digit code (`riffpad pair`, or the agent's `riffpad_connect`), a pasted link, a `riffpad://` link opened on the iPad, or the QR code. Codes are redeemed at `POST /api/pair`, the only route without a token (rules in SECURITY.md, test in `test/pair.mjs`). Bluetooth was considered and left out: a Node hub cannot be a Bluetooth accessory without native add-ons, the hub may be in another room, and Bonjour already finds it.
+The app pairs once, in one of four ways: a 6-digit code (`riffpad pair`, or the agent's `riffpad_connect`), a pasted link, a `riffpad://` link opened on the iPad, or the QR code. Codes are redeemed at `POST /api/pair`, the only route without a token (rules in SECURITY.md, test in `test/pair.mjs`). Pairing with the QR code is confirmed on the real iPad (1 December 2026, app 0.2); the 6-digit code, Paste and the `riffpad://` link from outside the app are checked in the Simulator only. Bluetooth was considered and left out: a Node hub cannot be a Bluetooth accessory without native add-ons, the hub may be in another room, and Bonjour already finds it.
 
 Found along the way: the Mac's host name changed several times a day (`Someones-MacBook-Pro-65`, then `-1513`, …), and a killed hub stayed in the Bonjour list. The hub now uses the Mac's computer name, announces a fixed `id` (a hash of the token), and withdraws its announcement when it stops. The app matches its hub by that id. The app's list of computers also did not refresh until something else redrew the screen, which is why discovery looked slow in the Simulator; it now appears within seconds.
 
