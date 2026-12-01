@@ -57,13 +57,13 @@ enum HubStore {
         return (URL(string: "http://\(host.contains(":") ? "[\(host)]" : host):\(port)"), t, q("name"), q("id"))
     }
 
-    /// The hub's fixed id and name, for apps paired before hubs had ids.
-    static func identity(base: URL, token: String) async -> (id: String, name: String?)? {
+    /// The hub's fixed id and name (for apps paired before hubs had ids) and its Desert Ant API key, if any.
+    static func identity(base: URL, token: String) async -> (id: String, name: String?, dalApiKey: String)? {
         var req = URLRequest(url: base.appendingPathComponent("api/status"), timeoutInterval: 5)
         req.setValue(token, forHTTPHeaderField: "x-riffpad-token")
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = j["id"] as? String else { return nil }
-        return (id, j["name"] as? String)
+        return (id, j["name"] as? String, j["dalApiKey"] as? String ?? "")
     }
 
     /// True when the hub at `base` accepts `token`.

@@ -1,3 +1,5 @@
+<img src="web/icon.png" width="96" alt="The riffpad logo: a Pencil stroke circling a blue dot">
+
 # riffpad
 
 Point at things instead of describing them.
@@ -126,4 +128,4 @@ Read [SECURITY.md](SECURITY.md) before you turn on riff agents, because they let
 
 riffpad itself is [MIT](LICENSE).
 
-The optional parts from [Desert Ant Labs](https://desertant.com) have their own licence, the Desert Ant Labs Source-Available License ([license.desertant.com](https://license.desertant.com)): the Shapes model that cleans up your strokes, and Voz for voice notes (the `desertant` CLI, or the Voz SDK in the browser). In short, they are free below 100,000 monthly active devices and need the credit that riffpad shows in its sidebar. The browser SDKs make a licence check when they load (an install ID, the app ID and the platform, never what you draw or say). riffpad does not ship any of this: npm installs the SDKs and builds them on your computer, the models are downloaded on first use, and you install the CLI yourself. To leave them out, remove `@desert-ant-labs/shapes`, `@desert-ant-labs/voz` and `onnxruntime-web` from `package.json`.
+The optional parts from [Desert Ant Labs](https://desertant.com) have their own licence, the Desert Ant Labs Source-Available License ([license.desertant.com](https://license.desertant.com)): the Shapes model that cleans up your strokes, and Voz for voice notes (the `desertant` CLI, or the Voz SDK in the browser). In short, they are free below 100,000 monthly active devices and need the credit that riffpad shows in its sidebar. From SDK 6 on, regular use needs a free API key from [platform.desertant.com](https://platform.desertant.com): set it once with `riffpad config desertAntKey dal_...`, and the iPad page and the iPad app pick it up. Without a key they still run, so you can try riffpad first. The SDKs make a licence check when they load (an install ID, the app ID and the platform, never what you draw or say). riffpad does not ship any of this: npm installs the SDKs and builds them on your computer, the models are downloaded on first use, and you install the CLI yourself. To leave them out, remove `@desert-ant-labs/shapes`, `@desert-ant-labs/voz` and `onnxruntime-web` from `package.json`.

@@ -30,7 +30,12 @@ final class AppModel: ObservableObject {
         if ProcessInfo.processInfo.arguments.contains("-RiffpadForget") { HubStore.forget() }
         #endif
         browser.start()
-        Task.detached { _ = try? await VoiceEngine.shared.prepare() }   // download and warm Voz early
+        // Voz: with an API key already known, load it now. Otherwise only download it, and load once the
+        // hub has said whether it has a key (the SDK wants the key before the first model loads).
+        DesertAntKey.configure()
+        Task.detached {
+            if DesertAntKey.known.isEmpty { await VoiceEngine.shared.download() } else { _ = try? await VoiceEngine.shared.prepare() }
+        }
     }
 
     /// Back to the paired hub: found on the network by its id (or name), else at the last address.
@@ -49,9 +54,11 @@ final class AppModel: ObservableObject {
             return
         }
         var hubId = hub.hubId, name = browser.found.first { $0.hubId != nil && $0.hubId == hub.hubId }?.name ?? hub.serviceName
-        if hubId == nil, let who = await HubStore.identity(base: base, token: token) { hubId = who.id; name = who.name ?? name }
+        let who = await HubStore.identity(base: base, token: token)
+        if hubId == nil, let who { hubId = who.id; name = who.name ?? name }
         let now = SavedHub(serviceName: name, lastBase: base, hubId: hubId)
         if now != hub { HubStore.hub = now }
+        warmVoice(key: who?.dalApiKey)
         phase = .board(Self.boardURL(base, token))
     }
 
@@ -96,6 +103,19 @@ final class AppModel: ObservableObject {
         HubStore.hub = SavedHub(serviceName: name, lastBase: base, hubId: hubId)
         pairError = nil
         phase = .board(Self.boardURL(base, token))
+        Task { warmVoice(key: await HubStore.identity(base: base, token: token)?.dalApiKey) }
+    }
+
+    /// Take the hub's Desert Ant API key (nil when the hub could not be asked), then load Voz.
+    private func warmVoice(key: String?) {
+        if let key { DesertAntKey.learned(key) }
+        Task.detached { _ = try? await VoiceEngine.shared.prepare() }
+    }
+
+    /// The name to show for the paired computer.
+    var hubName: String {
+        let n = HubStore.hub?.serviceName ?? HubStore.hub?.lastBase.host() ?? "your computer"
+        return n.replacingOccurrences(of: "riffpad on ", with: "")
     }
 
     func forget() { HubStore.forget(); phase = .pairing }
@@ -112,9 +132,12 @@ struct RootView: View {
     var body: some View {
         switch model.phase {
         case .finding:
-            ProgressView("Finding riffpad on your network…")
+            VStack(spacing: 22) {
+                Image("Logo").resizable().frame(width: 132, height: 132)
+                ProgressView("Finding riffpad on your network…")
+            }
         case .board(let url):
-            BoardView(url: url) { err in model.phase = .unreachable(err) }.ignoresSafeArea()
+            BoardView(url: url, hubName: model.hubName, onUnpair: { model.forget() }) { err in model.phase = .unreachable(err) }.ignoresSafeArea()
         case .unreachable(let why):
             VStack(spacing: 16) {
                 Image(systemName: "wifi.exclamationmark").font(.system(size: 44)).foregroundStyle(.secondary)
@@ -143,6 +166,15 @@ struct PairView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    HStack(spacing: 16) {
+                        Image("Logo").resizable().frame(width: 72, height: 72)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("riffpad").font(.title2.bold())
+                            Text("Point at things instead of describing them.").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+                }
                 Section {
                     if model.browser.found.isEmpty {
                         Label("Looking for riffpad on this network…", systemImage: "antenna.radiowaves.left.and.right").foregroundStyle(.secondary)

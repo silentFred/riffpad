@@ -316,7 +316,10 @@ html.native2d, html.native2d body, html.native2d #main, html.native2d #stage { b
 .sheet-actions .plain { color: var(--accent); }
 .sheet-actions .filled { background: var(--accent); color: #fff; }
 
-#credit { margin-left: auto; font-size: 11px; }
+#credit { margin-left: auto; font-size: 11px; white-space: nowrap; }
+/* The iPad app's own menu (which computer, pair with another): only shown inside the app. */
+#app-menu { width: 24px; height: 28px; margin: -6px -4px; color: var(--label2); }
+#app-menu svg { width: 18px; height: 18px; }
 #credit a { color: var(--label2); }
 #shapes.loading svg { animation: pulse 1s infinite; }
 

@@ -1,6 +1,7 @@
 // Shape snapping with the Desert Ant Shapes SDK ("Rough sketch. Perfect shape.").
 // The SDK, its WebAssembly and the model are served by the hub; loading starts
 // on first use. Shapes by Desert Ant Labs, under its source-available license.
+import { configureDesertAnt } from './desertant.js';
 let loading = null;
 let ready = false;
 const listeners = new Set();
@@ -12,6 +13,7 @@ export function loadShapes() {
   if (!loading) {
     loading = (async () => {
       const m = await import('/vendor/shapes/shapes.js');
+      configureDesertAnt(m.DesertAnt);
       const s = await m.Shapes.load({
         modelBaseUrl: '/vendor/da-model/shapes/', litertWasmDir: '/vendor/litert/', accelerator: 'wasm',
         onProgress: (f) => emit({ progress: f }),
@@ -25,10 +27,12 @@ export function loadShapes() {
   return loading;
 }
 
-const OPEN = new Set(['line', 'curve', 'arrow']);
+// Kinds drawn as open lines. Shapes 6 added check, bracket and zigzag (and cross and plus, which take
+// two strokes, so a single stroke never returns them).
+const OPEN = new Set(['line', 'curve', 'arrow', 'check', 'bracket', 'zigzag', 'cross', 'plus']);
 // Auto mode leaves out 'curve' (nearly any wavy line is one) and 'scribble'.
 const AUTO_KINDS = ['line', 'arrow', 'rectangle', 'ellipse', 'triangle', 'diamond', 'pentagon', 'hexagon', 'star', 'heart', 'cloud'];
-const HOLD_KINDS = ['line', 'curve', ...AUTO_KINDS.slice(1)];
+const HOLD_KINDS = ['line', 'curve', ...AUTO_KINDS.slice(1), 'check', 'bracket', 'zigzag'];
 
 // pts: [[x, y, pressure], ...] in any 2D space. Returns { shape, paths } in the
 // same space, or null when the stroke is not a shape (or the SDK is not ready).
@@ -40,10 +44,12 @@ export async function snapStroke(pts, { headLen = 18, mode = 'hold', minSize = 1
   const { s, arrowheads } = await loadShapes();
   const shape = await s.recognize(pts.map(([x, y]) => ({ x, y })), { kinds: mode === 'auto' ? AUTO_KINDS : HOLD_KINDS });
   if (!shape?.outline?.length) return null;
-  const outline = shape.outline.map((q) => [q.x, q.y, 0.5]);
-  if (!OPEN.has(shape.kind)) outline.push(outline[0]);
-  const heads = shape.kind === 'arrow' ? arrowheads(shape, headLen).map((h) => h.map((q) => [q.x, q.y, 0.5])) : [];
-  return { shape, paths: [outline, ...heads] };
+  const line = (pts) => pts.map((q) => [q.x, q.y, 0.5]);
+  // A shape with several strokes (cross, plus) comes with its own paths; any other is its outline.
+  const paths = shape.paths?.length > 1 ? shape.paths.map(line) : [line(shape.outline)];
+  if (!OPEN.has(shape.kind)) paths[0].push(paths[0][0]);
+  const heads = shape.kind === 'arrow' ? arrowheads(shape, headLen).map(line) : [];
+  return { shape, paths: [...paths, ...heads] };
 }
 
 // Shape geometry for the agent, without the outline: points mapped with fn,
@@ -51,10 +57,10 @@ export async function snapStroke(pts, { headLen = 18, mode = 'hold', minSize = 1
 export function shapeSummary(shape, fn, len = (v) => v) {
   const out = { kind: shape.kind };
   for (const [k, v] of Object.entries(shape)) {
-    if (k === 'kind' || k === 'outline' || k === 'hull') continue;
+    if (k === 'kind' || k === 'outline' || k === 'paths' || k === 'hull') continue;
     if (v && typeof v === 'object' && 'x' in v) out[k] = fn(v);
     else if (Array.isArray(v)) out[k] = v.map(fn);
-    else if (typeof v === 'number' && /radius|semi|width|height/i.test(k)) out[k] = len(v, k);
+    else if (typeof v === 'number' && /radius|semi|width|height|amplitude/i.test(k)) out[k] = len(v, k);
     else out[k] = v;
   }
   return out;

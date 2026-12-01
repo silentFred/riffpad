@@ -11,6 +11,7 @@ final class Stage2DView: UIView, PKCanvasViewDelegate, UIGestureRecognizerDelega
     private let canvas = PKCanvasView()
     private let underlay = UIImageView()
     private let pinsView = PinsView()
+    private let dots = UIView()                  // the page's dotted stage background
     private var tap: UITapGestureRecognizer!
     private var tracker: StrokeTracker!
     private let preview = CAShapeLayer()
@@ -48,6 +49,8 @@ final class Stage2DView: UIView, PKCanvasViewDelegate, UIGestureRecognizerDelega
         underlay.layer.shadowRadius = 9
         underlay.layer.shadowOffset = .zero
         canvas.insertSubview(underlay, at: 0)
+        dots.isUserInteractionEnabled = false
+        addSubview(dots)
         addSubview(canvas)
         pinsView.isUserInteractionEnabled = false
         pinsView.isOpaque = false
@@ -79,7 +82,7 @@ final class Stage2DView: UIView, PKCanvasViewDelegate, UIGestureRecognizerDelega
 
     // MARK: messages from the page
 
-    func open(id: String, docW: CGFloat, docH: CGFloat, underlay image: UIImage?, stageColor: UIColor?) {
+    func open(id: String, docW: CGFloat, docH: CGFloat, underlay image: UIImage?, stageColor: UIColor?, dotColor: UIColor?) {
         itemId = id
         doc = CGSize(width: max(1, docW), height: max(1, docH))
         cache = [:]; keyOf = [:]; order = []; fitted = false
@@ -91,6 +94,12 @@ final class Stage2DView: UIView, PKCanvasViewDelegate, UIGestureRecognizerDelega
         underlay.image = image
         underlay.backgroundColor = .white
         if let stageColor { backgroundColor = stageColor }
+        // One dot every 22 points, as `#stage` in web/style.css.
+        dots.backgroundColor = dotColor.map { color in
+            UIColor(patternImage: UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { ctx in
+                color.setFill(); ctx.cgContext.fillEllipse(in: CGRect(x: 10, y: 10, width: 2, height: 2))
+            })
+        }
         pinsView.pins = []
         isHidden = false
         layoutStage()
@@ -168,6 +177,7 @@ final class Stage2DView: UIView, PKCanvasViewDelegate, UIGestureRecognizerDelega
 
     private func layoutStage() {
         canvas.frame = stageRect
+        dots.frame = stageRect
         pinsView.frame = stageRect
         if !fitted, itemId != nil { fit() } else { centre(); syncOverlay() }
     }

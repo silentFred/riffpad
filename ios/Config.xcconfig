@@ -1,0 +1,5 @@
+// Build settings for the app. Your Desert Ant API key goes in Secrets.xcconfig next to this file
+// (not in git): one line, DAL_API_KEY = dal_...   Without it the app builds and runs, and takes the
+// key from the hub's `desertAntKey` setting when that is set.
+DAL_API_KEY =
+#include? "Secrets.xcconfig"

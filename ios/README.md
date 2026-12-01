@@ -5,6 +5,7 @@ An iPad app around the web app the hub already serves. The page stays the one UI
 - **Voice without the certificate ritual.** The app records with the iPad microphone over plain HTTP, and transcribes with the Desert Ant Voz Swift SDK on the Neural Engine. The web app asks the app to do this through a small bridge, `window.webkit.messageHandlers.riffpadNative`, and works as before in a browser.
 - **Finds your computer by itself.** The hub announces itself on the local network (Bonjour, `_riffpad._tcp`). You pair once with a 6-digit code from `riffpad pair`, a link or the QR code. The app keeps the token in the Keychain and finds the hub again when its address changes.
 - **Native drawing on images and sketches.** PencilKit draws, erases, pans and zooms behind the page, which turns transparent over the stage. The page still owns the tools, undo, pins and what a Send contains, so agents get the same data. Hold the Pencil still at the end of a stroke to snap it to a clean shape, as on the web canvas. Double-tap or squeeze the Pencil for the eraser. 3D models still use the page's own stage.
+- **A menu of its own.** The ⋯ next to "Connected" in the sidebar shows which computer the iPad is paired with, and lets you reload the board or pair with another computer.
 - **Counts tab crashes.** When iOS ends the web content process (usually for memory, with big models), the app reloads it and counts it, so the native question has a number.
 
 Not in the app yet: notifications when an agent answers, and native 3D.
@@ -27,6 +28,17 @@ xcodebuild -project Riffpad.xcodeproj -scheme Riffpad -destination 'platform=iOS
 ```
 
 The iPad needs Developer Mode (Settings > Privacy & Security). With a free Apple team, also trust the developer under Settings > General > VPN & Device Management, and expect to reinstall after 7 days.
+
+### Desert Ant API key
+
+Voice notes and shape snapping use the Desert Ant SDKs (6.0 or newer). They run without a key while you try things out; for regular use the Desert Ant licence asks for a free key from [platform.desertant.com](https://platform.desertant.com). Give it to the app in one of two ways:
+
+- On the computer: `riffpad config desertAntKey dal_...`. The app takes it from the hub when it connects, and remembers it.
+- In the build: create `ios/Secrets.xcconfig` with one line, `DAL_API_KEY = dal_...`. That file is not in git. A key in the build wins over the hub's.
+
+### The icon
+
+`npm run build:icon` draws the logo (`scripts/build-icon.mjs`) and writes the web icons and `ios/Assets.xcassets`: the app icon in light, dark and tinted, and the logo for the launch and pairing screens. Change the drawing there, not the PNG files.
 
 ## Use
 
@@ -54,4 +66,4 @@ xcrun simctl launch booted <bundle id> -RiffpadFakeAudio /path/to/clip.wav -Riff
 
 `-RiffpadForget` clears the saved hub first. `-RiffpadWebInk YES` keeps the page's own canvas for 2D items, to compare it with the native one. Turn on **Draw with finger** in the palette to draw in the Simulator. Run a scratch hub for this, never the live board: `RIFFPAD_HOME=<empty dir> RIFFPAD_PORT=7432 node bin/riffpad.js serve`.
 
-The app logs to the unified log under the subsystem `ai.desertant.riffpad`: board load time, Voz load time and each transcription's speed.
+The app logs to the unified log under the subsystem `ai.desertant.riffpad`: board load time, Voz load time, how long after the tap a recording started, and each transcription's speed.

@@ -16,7 +16,9 @@ const NM = path.join(ROOT, 'node_modules');
 export const SHAPES_DIR = path.join(NM, '@desert-ant-labs', 'shapes', 'dist');
 export const LITERT_WASM_DIR = path.join(NM, '@litertjs', 'core', 'wasm');
 export const SHAPES_BUNDLE = path.join(ROOT, 'dist', 'shapes', 'shapes.js');
-const HF = 'https://huggingface.co/desert-ant-labs/shapes/resolve/v1.0.0/';
+// The weights the installed Shapes SDK (6.x) runs: change the revision together with the package.
+const SHAPES_REV = 'v2.2.0';
+const HF = `https://huggingface.co/desert-ant-labs/shapes/resolve/${SHAPES_REV}/`;
 
 // In-browser voice transcription (Desert Ant Voz + ONNX Runtime Web), both optional installs.
 export const VOZ_DIR = path.join(NM, '@desert-ant-labs', 'voz', 'dist');
@@ -81,8 +83,9 @@ export function serveCompressed(req, res, file, type) {
 // Model files: download from the pinned Hugging Face revision on first use.
 const fetching = new Map();
 export async function modelFile(name) {
-  if (!/^[\w.-]+$/.test(name)) throw new Error('bad name');
-  const dest = path.join(MODELS, 'shapes', name);
+  // The SDK asks for `litert-int8/shapes.tflite`: one folder deep at most, and no segment may start with a dot.
+  if (!/^[\w-][\w.-]*(\/[\w-][\w.-]*)?$/.test(name)) throw Object.assign(new Error('bad name'), { status: 404 });
+  const dest = path.join(MODELS, `shapes-${SHAPES_REV}`, name);   // per revision: an older model must never reach a newer SDK
   if (fs.existsSync(dest)) return dest;
   if (!fetching.has(dest)) {
     fetching.set(dest, (async () => {

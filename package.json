@@ -11,6 +11,7 @@
     "postinstall": "node scripts/build-shapes.mjs || true; node scripts/build-voz.mjs || true",
     "test": "node test/run.mjs",
     "test:browsers": "playwright install chromium",
+    "build:icon": "node scripts/build-icon.mjs",
     "build:voz": "node scripts/build-voz.mjs"
   },
   "keywords": [
@@ -32,8 +33,8 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@desert-ant-labs/shapes": "^4.3.0",
-    "@desert-ant-labs/voz": "^4.3.0",
+    "@desert-ant-labs/shapes": "^6.0.0",
+    "@desert-ant-labs/voz": "^6.0.0",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",

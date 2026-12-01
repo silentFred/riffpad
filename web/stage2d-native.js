@@ -35,7 +35,8 @@ export class NativeStage2D extends Stage2D {
     if (this.dead) return;
     const stageColor = this.stageColor = getComputedStyle(document.querySelector('#main')).backgroundColor;
     this.underlayKey = this.marksKey();
-    await this.call('s2d.open', { docW: this.docW, docH: this.docH, underlay: this.underlay(), stageColor });
+    const dotColor = getComputedStyle(document.documentElement).getPropertyValue('--dot').trim();
+    await this.call('s2d.open', { docW: this.docW, docH: this.docH, underlay: this.underlay(), stageColor, dotColor });
     if (this.dead) { this.call('s2d.close'); return; }
     document.documentElement.classList.add('native2d');
     this.opened = true;

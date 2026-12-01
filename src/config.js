@@ -24,6 +24,7 @@ export const SETTINGS = {
   claudeConfigDir: { env: 'RIFFPAD_CLAUDE_CONFIG_DIR', type: 'string', default: null, help: 'Claude Code config folder for riff agents (to pick an account)' },
   claudeBin: { env: 'RIFFPAD_CLAUDE_BIN', type: 'string', default: 'claude', help: 'Claude Code CLI, for riff agents' },
   codexBin: { env: 'RIFFPAD_CODEX_BIN', type: 'string', default: 'codex', help: 'Codex CLI, for delivery into Codex chats' },
+  desertAntKey: { env: 'RIFFPAD_DAL_API_KEY', type: 'string', default: null, help: 'Desert Ant API key (free, platform.desertant.com) for shapes and voice on the iPad' },
   desertantBin: { env: 'RIFFPAD_DESERTANT', type: 'string', default: 'desertant', help: 'Desert Ant CLI, for voice notes' },
   opensslBin: { env: 'RIFFPAD_OPENSSL', type: 'string', default: 'openssl', help: 'openssl, for the local HTTPS certificate' },
 };

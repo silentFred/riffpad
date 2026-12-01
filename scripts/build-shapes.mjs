@@ -11,7 +11,7 @@ const out = path.join(root, 'dist', 'shapes');
 export async function buildShapes({ quiet = false } = {}) {
   fs.mkdirSync(out, { recursive: true });
   await build({
-    stdin: { contents: "export { Shapes, arrowheads } from '@desert-ant-labs/shapes';", resolveDir: root, sourcefile: 'shapes-entry.js' },
+    stdin: { contents: "export { Shapes, arrowheads, DesertAnt } from '@desert-ant-labs/shapes';", resolveDir: root, sourcefile: 'shapes-entry.js' },
     bundle: true, format: 'esm', platform: 'browser', target: ['safari16', 'chrome110'],
     conditions: ['browser'], external: ['node:*', 'onnxruntime-web', 'onnxruntime-web/*'],
     outfile: path.join(out, 'shapes.js'), logLevel: quiet ? 'silent' : 'warning', minify: true,

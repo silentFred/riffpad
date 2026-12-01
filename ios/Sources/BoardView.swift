@@ -5,9 +5,11 @@ import WebKit
 /// the microphone without HTTPS, Voz on the Neural Engine, and a hub found by name.
 struct BoardView: UIViewRepresentable {
     let url: URL
+    let hubName: String
+    let onUnpair: () -> Void
     let onFail: (String) -> Void
 
-    func makeCoordinator() -> Bridge { Bridge(onFail: onFail) }
+    func makeCoordinator() -> Bridge { Bridge(hubName: hubName, onUnpair: onUnpair, onFail: onFail) }
 
     func makeUIView(context: Context) -> UIView {
         let config = WKWebViewConfiguration()
@@ -49,10 +51,21 @@ struct BoardView: UIViewRepresentable {
         weak var stage: Stage2DView?
         var loadedURL: URL?
         private let onFail: (String) -> Void
+        private let onUnpair: () -> Void
+        private let hubName: String
         private let recorder = Recorder()
         private var loadStart = Date()
 
-        init(onFail: @escaping (String) -> Void) { self.onFail = onFail }
+        init(hubName: String, onUnpair: @escaping () -> Void, onFail: @escaping (String) -> Void) {
+            self.hubName = hubName; self.onUnpair = onUnpair; self.onFail = onFail
+            super.init()
+            // The page shows where the voice model stands while a note waits for it.
+            Task { @MainActor [weak self] in
+                VoiceStatus.shared.onChange = { state, progress in
+                    self?.web?.evaluateJavaScript("window.__riffpadVoice?.({ state: '\(state)', progress: \(progress) })", completionHandler: nil)
+                }
+            }
+        }
 
         func load(_ url: URL) {
             loadedURL = url; loadStart = Date()
@@ -83,8 +96,13 @@ struct BoardView: UIViewRepresentable {
                 case let c where c.hasPrefix("s2d."):
                     stage2D(c, body)
                     return (["ok": true], nil)
+                case "menu":
+                    showMenu(at: body["rect"] as? [NSNumber])
+                    return (["ok": true], nil)
                 case "status":
-                    return (["shell": "ios", "webProcessCrashes": Metrics.webProcessCrashes], nil)
+                    let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+                    return (["shell": "ios", "version": v, "webProcessCrashes": Metrics.webProcessCrashes,
+                             "voice": ["state": VoiceStatus.shared.state, "progress": VoiceStatus.shared.progress]], nil)
                 default:
                     return (nil, "unknown call \(cmd)")
                 }
@@ -92,6 +110,26 @@ struct BoardView: UIViewRepresentable {
                 log.error("bridge \(cmd, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 return (nil, error.localizedDescription)
             }
+        }
+
+        // MARK: the app's own menu, opened from the page's sidebar
+
+        @MainActor
+        private func showMenu(at rect: [NSNumber]?) {
+            guard let web, var top = web.window?.rootViewController else { return }
+            while let next = top.presentedViewController { top = next }
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            let host = loadedURL.flatMap { u in u.host().map { "\($0):\(u.port ?? 80)" } } ?? ""
+            let sheet = UIAlertController(title: hubName, message: "Connected at \(host)\nriffpad \(version)", preferredStyle: .actionSheet)
+            sheet.addAction(UIAlertAction(title: "Reload the board", style: .default) { [weak web] _ in web?.reload() })
+            sheet.addAction(UIAlertAction(title: "Pair with another computer…", style: .destructive) { [weak self] _ in self?.onUnpair() })
+            sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            if let pop = sheet.popoverPresentationController {
+                let r = rect?.map { CGFloat($0.doubleValue) } ?? []
+                pop.sourceView = web
+                pop.sourceRect = r.count == 4 ? CGRect(x: r[0], y: r[1], width: r[2], height: r[3]) : CGRect(x: 40, y: web.bounds.maxY - 60, width: 1, height: 1)
+            }
+            top.present(sheet, animated: true)
         }
 
         // MARK: native 2D stage (web/stage2d-native.js)
@@ -109,7 +147,7 @@ struct BoardView: UIViewRepresentable {
                 return UIImage(data: d)
             }
             if cmd == "s2d.open" {
-                stage.open(id: id, docW: num("docW"), docH: num("docH"), underlay: image(m["underlay"]), stageColor: (m["stageColor"] as? String).map { UIColor(hex: $0) })
+                stage.open(id: id, docW: num("docW"), docH: num("docH"), underlay: image(m["underlay"]), stageColor: (m["stageColor"] as? String).map { UIColor(hex: $0) }, dotColor: (m["dotColor"] as? String).flatMap { $0.isEmpty ? nil : UIColor(hex: $0) })
                 setTransparent(true)
                 return
             }
@@ -160,6 +198,7 @@ struct BoardView: UIViewRepresentable {
         }
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             log.info("board loaded in \(Int(Date().timeIntervalSince(self.loadStart) * 1000)) ms")
+            MainActor.assumeIsolated { recorder.prewarm() }
         }
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             log.error("board did not load: \(error.localizedDescription, privacy: .public)")

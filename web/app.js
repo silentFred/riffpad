@@ -5,6 +5,7 @@ import { NativeStage2D, nativeStage2D } from './stage2d-native.js';
 import { createAgentPanel } from './agent-panel.js';
 import { COLORS } from './draw.js';
 import { loadShapes, onShapesState, shapesState } from './snap.js';
+import { setDesertAntKey } from './desertant.js';
 
 const $ = (s) => document.querySelector(s);
 const ui = {
@@ -61,7 +62,7 @@ function connect() {
     if (m.type === 'hello') {
       // Reload when the web app on the hub is newer than the one running here.
       if (webVersion && m.version !== webVersion) { location.reload(); return; }
-      webVersion = m.version; voiceSide = m.voice || null;
+      webVersion = m.version; voiceSide = m.voice || null; setDesertAntKey(m.dalApiKey);
       ws.send(JSON.stringify({ type: 'hello', info: deviceInfo() }));
     } else if (m.type === 'control') {
       handleControl(m.id, m.cmd || {});
@@ -367,6 +368,8 @@ function buildTools() {
   const ab = $('#agent-marks');
   ab.onclick = () => { ui.showAgent = !ui.showAgent; ab.classList.toggle('on', ui.showAgent); stage?.redraw(); };
   $('#send').onclick = send;
+  // Inside the iPad app: its own menu (the paired computer, pair with another).
+  if (native) { const am = $('#app-menu'); am.hidden = false; am.onclick = () => { const b = am.getBoundingClientRect(); nativeCall('menu', { rect: [b.left, b.top, b.width, b.height] }); }; }
   $('#wire-toggle').setAttribute('aria-pressed', String(!!ui.wireframe));
   $('#wire-toggle').onclick = () => setWireframe(!ui.wireframe);
   $('#fov').oninput = (e) => setFov(Number(e.target.value)); $('#fov').ondblclick = () => setFov(40);
@@ -427,6 +430,14 @@ let rec = null, voiceSide = null;   // 'browser': this iPad transcribes (the hub
 // The app answers these calls (WKScriptMessageHandlerWithReply) and pushes the input level.
 const native = window.webkit?.messageHandlers?.riffpadNative;
 const nativeCall = (cmd, args = {}) => native.postMessage({ cmd, ...args });
+// Where the app's voice model stands ({ state: downloading | loading | ready, progress }), so a note that
+// waits for it can say why.
+let nativeVoice = null;
+const voiceListeners = new Set();
+window.__riffpadVoice = (v) => { nativeVoice = v; voiceListeners.forEach((fn) => fn(v)); };
+const voiceLabel = (v) => v?.state === 'downloading' ? `Getting the voice model (first time only)… ${Math.round((v.progress || 0) * 100)}%`
+  : v?.state === 'loading' ? 'Preparing the voice model (the first time takes up to a minute)…' : 'Transcribing…';
+if (native) nativeCall('status').then((s) => { nativeVoice ||= s?.voice || null; }).catch(() => {});
 window.__riffpadLevel = (v) => { if (rec?.native) $('#mic').style.setProperty('--lvl', (1 + Math.min(1, v) * 0.35).toFixed(3)); };
 const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function renderChips() {
@@ -507,8 +518,10 @@ async function transcribeClip(blob, itemId, startedAt) {
     if (native) {
       // The app transcribes with Voz on the Neural Engine; the hub stores the clip and the transcript.
       try {
-        stage('Transcribing…');
-        const transcript = await nativeCall('transcribe', { audio });
+        const onVoice = (v) => { if (clip.pending) stage(voiceLabel(v)); };
+        stage(voiceLabel(nativeVoice)); voiceListeners.add(onVoice);
+        let transcript;
+        try { transcript = await nativeCall('transcribe', { audio }); } finally { voiceListeners.delete(onVoice); }
         delete clip.stage;
         r = await post({ audio, transcript: { ...transcript, by: 'native' } }); j = await r.json();
       } catch (e) {

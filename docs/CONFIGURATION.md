@@ -27,6 +27,7 @@ Settings are saved in `~/.riffpad/config.json`. Each one also has an environment
 | `claudeConfigDir` | `RIFFPAD_CLAUDE_CONFIG_DIR` | not set | Claude Code config folder that riff agents use. Set it to choose a Claude account. |
 | `claudeBin` | `RIFFPAD_CLAUDE_BIN` | `claude` | Claude Code CLI, for riff agents |
 | `codexBin` | `RIFFPAD_CODEX_BIN` | `codex` | Codex CLI, for delivery into Codex chats |
+| `desertAntKey` | `RIFFPAD_DAL_API_KEY` | not set | Your Desert Ant API key, for shape snapping and voice notes on the iPad. Keys are free at [platform.desertant.com](https://platform.desertant.com). Both work without a key while you try riffpad out; the Desert Ant licence asks for one in regular use. The key goes to the iPad page and the iPad app, never to an agent. |
 | `desertantBin` | `RIFFPAD_DESERTANT` | `desertant` | Desert Ant CLI, for voice notes |
 | `opensslBin` | `RIFFPAD_OPENSSL` | `openssl` | Used once to make the local HTTPS certificate |
 

@@ -169,6 +169,13 @@ Still to do:
 - Step 3 (the house model in RealityKit) only if a smaller iPad or a longer session gives a reason: load time, memory and Pencil marks did not.
 - Item 6 (notifications) is not started.
 
+## 1 December 2026: SDK 6, the logo, and polish
+
+- **Desert Ant SDK 6.0.0** everywhere (was 4.3.0): the Swift package in the app, and `@desert-ant-labs/shapes` and `voz` for the page. Shapes has a new model (weights v2.2.0, under `litert-int8/`), so the hub's model proxy now fetches that revision into its own cache folder, and the page knows the new kinds (check, bracket and zigzag on hold; cross and plus need two strokes). License 1.2 asks for a free API key in regular use: the `desertAntKey` setting, or `Secrets.xcconfig` for the app. Without a key everything still runs. Checked: a rectangle and a check mark recognized in headless Chromium through the hub, and in the Simulator app a hold-to-snap rectangle and a voice note on Voz 6.
+- **The logo**: one Pencil stroke circling a blue dot on the dotted canvas, drawn by `scripts/build-icon.mjs`. It is the app icon (light, dark, tinted), the launch and pairing screens, the web icon and the README.
+- **In the app**: a ⋯ menu in the sidebar (which computer, reload, pair with another computer; there was no way back to pairing before). A voice note that waits for the model now says so ("Getting the voice model… 40%"). The recorder is prepared ahead: in the Simulator recording started 13 ms after the tap, which should cure the clipped first syllable, not yet confirmed on the iPad. The native stage has the page's dotted background.
+- Still open from before: numbers for the Pencil against Safari, notifications, the agent's marks blurring when zoomed far in. New option: SDK 6 has a native Swift Shapes, which could replace the page's Shapes for the native stage (no LiteRT in the web view).
+
 ## Open items you inherit
 
 - In-browser voice is the default now, and it is untested on a real iPad.

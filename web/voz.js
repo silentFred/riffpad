@@ -2,6 +2,7 @@
 // desertant CLI (or `riffpad config voice browser`). The SDK and ONNX Runtime Web are served by
 // the hub; the model (about 350 MB) comes from Hugging Face once and stays in the browser cache.
 // Voz by Desert Ant Labs, under its source-available license.
+import { configureDesertAnt } from './desertant.js';
 let loading = null;
 const listeners = new Set();
 export const onVozProgress = (fn) => listeners.add(fn);
@@ -9,7 +10,8 @@ const emit = (x) => listeners.forEach((fn) => fn(x));
 
 export function loadVoz() {
   loading ||= (async () => {
-    const { Voz } = await import('/vendor/voz/voz.js');
+    const { Voz, DesertAnt } = await import('/vendor/voz/voz.js');
+    configureDesertAnt(DesertAnt);
     emit({ stage: 'model', progress: 0 });
     const voz = await Voz.load({ wasmDir: new URL('/vendor/ort/', location.href).href, onProgress: (f) => emit({ stage: 'model', progress: f }) });
     emit({ stage: 'ready' });

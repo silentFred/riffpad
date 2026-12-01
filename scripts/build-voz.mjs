@@ -12,7 +12,7 @@ const out = path.join(root, 'dist', 'voz');
 export async function buildVoz({ quiet = false } = {}) {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   await build({
-    stdin: { contents: "export { Voz } from '@desert-ant-labs/voz';", resolveDir: root, sourcefile: 'voz-entry.js' },
+    stdin: { contents: "export { Voz, DesertAnt } from '@desert-ant-labs/voz';", resolveDir: root, sourcefile: 'voz-entry.js' },
     bundle: true, splitting: true, format: 'esm', platform: 'browser', target: ['safari17', 'chrome113'],
     conditions: ['browser'], external: ['node:*'], entryNames: 'voz', chunkNames: 'chunk-[hash]',
     outdir: out, logLevel: quiet ? 'silent' : 'error', minify: true,

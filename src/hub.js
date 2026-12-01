@@ -247,7 +247,7 @@ export function startHub() {
         const p = pendingCtl.get(m.id); pendingCtl.delete(m.id); clearTimeout(p.timer); p.resolve(m);
       }
     });
-    ws.send(JSON.stringify({ type: 'hello', version: webVersion(), voice: voiceMode() }));
+    ws.send(JSON.stringify({ type: 'hello', version: webVersion(), voice: voiceMode(), dalApiKey: process.env.RIFFPAD_DAL_API_KEY || cfg.desertAntKey || '' }));
     ws.send(JSON.stringify({ type: 'items', items: state.items.map(publicItem) }));
     ws.send(JSON.stringify(waitingMsg()));
     ws.send(JSON.stringify({ type: 'activity', entries: state.activity }));
@@ -448,7 +448,7 @@ export function startHub() {
         return f ? serveFile(res, f, { 'cache-control': 'private, max-age=31536000, immutable' }) : send(res, 404, 'nf');
       }
       if (req.method === 'GET' && p === '/api/status') {
-        return send(res, 200, { ok: true, id: hubId(cfg.token), name: serviceName(cfg.port), pid: process.pid, clients: wss.clients.size, items: state.items.length, pendingFeedback: pendingFeedback().length, urls: reachableAddresses(cfg.port), links: links(), voz: voiceReady(), voice: voiceMode(), shapes: shapesAvailable() });
+        return send(res, 200, { ok: true, id: hubId(cfg.token), name: serviceName(cfg.port), dalApiKey: process.env.RIFFPAD_DAL_API_KEY || cfg.desertAntKey || '', pid: process.pid, clients: wss.clients.size, items: state.items.length, pendingFeedback: pendingFeedback().length, urls: reachableAddresses(cfg.port), links: links(), voz: voiceReady(), voice: voiceMode(), shapes: shapesAvailable() });
       }
       if (req.method === 'GET' && p === '/api/links') {
         return send(res, 200, { links: links().map((l) => ({ ...l, httpsWithToken: l.https && `${l.https}/?t=${cfg.token}` })), caUrl: secure ? '/ca.crt' : null, voz: voiceReady(), voice: voiceMode() });
