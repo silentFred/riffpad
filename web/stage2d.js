@@ -240,7 +240,8 @@ export class Stage2D {
     const k = Math.min(1, 1600 / Math.max(this.canvas.width, this.canvas.height));
     const c = document.createElement('canvas'); c.width = Math.round(this.canvas.width * k); c.height = Math.round(this.canvas.height * k);
     const x = c.getContext('2d');
-    x.fillStyle = this.stageColor || getComputedStyle(this.el).backgroundColor || '#f2f2f7';   // stageColor: set where the stage itself is see-through x.fillRect(0, 0, c.width, c.height);
+    // stageColor: set where the stage itself is see-through (the iPad app, see stage2d-native.js)
+    x.fillStyle = this.stageColor || getComputedStyle(this.el).backgroundColor || '#f2f2f7'; x.fillRect(0, 0, c.width, c.height);
     x.drawImage(this.canvas, 0, 0, c.width, c.height);
     const [l, t] = this.toDoc(0, 0), [r, b] = this.toDoc(this.cw, this.ch);
     return { image: c.toDataURL('image/jpeg', 0.85), view: { kind: '2d', zoom: Math.round(this.view.s / (Math.min(this.cw / this.docW, this.ch / this.docH) * 0.94) * 100) / 100, visible: [l / this.docW, t / this.docH, r / this.docW, b / this.docH].map((v) => Math.round(v * 1000) / 1000) } };

@@ -36,8 +36,20 @@ try {
  const p=await browser.newPage({viewport:{width:1366,height:938}}),errors=[];
  p.on('pageerror',e=>errors.push(String(e)));
  await p.goto(base+'/?t='+encodeURIComponent(token));await p.waitForFunction(()=>window.riffpad?.stage);
- const control=async cmd=>{const r=await api('POST','/api/control',{timeoutMs:10000,...cmd});assert(r.ok,r.error);return r;};
+ // The first snapshot of each stage is slow on CI: software rendering has to set up the canvas
+ // readback (2D) and compile shaders (3D), about 20 s on one core against 0.1 s afterwards.
+ // So allow the longest wait the hub accepts, and name the command in a failure (run.mjs drops stack lines).
+ const control=async cmd=>{const r=await api('POST','/api/control',{timeoutMs:60000,...cmd});assert(r.ok,`control ${cmd.action}: ${r.error}`);return r;};
  await control({action:'open',itemId:a.id,snapshot:false});
+ // A snapshot shows the stage colour around the page, as on screen (an unfilled JPEG is black there).
+ const edge=await p.evaluate(async url=>{
+  const i=new Image();i.src=url;await i.decode();
+  const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(i,0,0);const got=[...x.getImageData(2,2,1,1).data];
+  x.fillStyle=getComputedStyle(document.querySelector('#stage')).backgroundColor;x.fillRect(0,0,1,1);
+  return {got,want:[...x.getImageData(0,0,1,1).data]};
+ },'data:image/jpeg;base64,'+fs.readFileSync((await control({action:'snapshot'})).imagePath).toString('base64'));
+ assert(edge.got.every((v,k)=>Math.abs(v-edge.want[k])<=8),`snapshot corner is ${edge.got}, the stage colour is ${edge.want}`);
  assert.equal(await p.locator('#callout').count(),0);
  assert(await p.locator('#activity-panel').isHidden());assert(await p.locator('#activity-count').isVisible());
  await p.locator('#note').fill('Keep this unsent note');
