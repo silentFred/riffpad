@@ -1,5 +1,7 @@
-// The human-facing commands: setup, start, stop, restart, url, doctor, config.
+// The human-facing commands: setup, start, stop, restart, url, pair, skill, doctor, config.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +25,54 @@ export function launchCommand() {
   const onPath = which('riffpad');
   try { if (onPath && fs.realpathSync(onPath) === fs.realpathSync(BIN)) return { command: 'riffpad', args: [] }; } catch {}
   return { command: 'node', args: [BIN] };
+}
+
+// ---------- the /riffpad command for Claude Code ----------
+// A skill is one Markdown file in Claude Code's own folder. RiffPad installs skills/riffpad/SKILL.md there
+// and remembers what it wrote, so a later install updates its own copy but never one the user has edited.
+const SKILL_SRC = path.join(ROOT, 'skills', 'riffpad', 'SKILL.md');
+const claudeDir = () => process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+const skillPath = () => path.join(claudeDir(), 'skills', 'riffpad', 'SKILL.md');
+const SKILL_RECORD = () => path.join(STATE_DIR, 'claude-skill.json');
+const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
+const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+// 'current' | 'outdated' (ours, older) | 'edited' (not what RiffPad wrote) | 'absent'
+export function skillState() {
+  const want = read(SKILL_SRC), have = read(skillPath());
+  if (have == null) return 'absent';
+  if (have === want) return 'current';
+  let wrote = null; try { wrote = JSON.parse(fs.readFileSync(SKILL_RECORD(), 'utf8')); } catch {}
+  return wrote?.path === skillPath() && wrote.sha256 === sha(have) ? 'outdated' : 'edited';
+}
+// Returns what happened: installed | updated | current | kept | removed | absent.
+export function installSkill({ force = false, remove = false } = {}) {
+  const file = skillPath(), state = skillState();
+  if (remove) {
+    if (state === 'absent') return 'absent';
+    if (state === 'edited' && !force) return 'kept';
+    fs.rmSync(file); try { fs.rmdirSync(path.dirname(file)); } catch {} fs.rmSync(SKILL_RECORD(), { force: true });
+    return 'removed';
+  }
+  if (state === 'current') return 'current';
+  if (state === 'edited' && !force) return 'kept';
+  const text = read(SKILL_SRC); if (text == null) throw new Error(`The skill file is missing from this copy of RiffPad (${SKILL_SRC}).`);
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text);
+  fs.mkdirSync(STATE_DIR, { recursive: true }); fs.writeFileSync(SKILL_RECORD(), JSON.stringify({ path: file, sha256: sha(text) }) + '\n');
+  return state === 'absent' ? 'installed' : 'updated';
+}
+const tilde = (file) => (file.startsWith(os.homedir() + path.sep) ? '~' + file.slice(os.homedir().length) : file);
+const SKILL_SAYS = {
+  installed: () => green('✓') + ` /riffpad installed for Claude Code (${tilde(skillPath())}). Type /riffpad in a session to start.`,
+  updated: () => green('✓') + ` /riffpad updated for Claude Code (${tilde(skillPath())}).`,
+  current: () => green('✓') + ` /riffpad is installed for Claude Code and up to date (${tilde(skillPath())}).`,
+  kept: () => yellow('!') + ` ${tilde(skillPath())} was changed by hand, so it was left alone. To replace or remove it anyway, add --force.`,
+  removed: () => green('✓') + ' /riffpad removed from Claude Code.',
+  absent: () => dim('·') + ' /riffpad is not installed for Claude Code.',
+};
+export function skill(args = []) {
+  const bad = args.find((a) => !['--force', '--remove'].includes(a));
+  if (bad) throw new Error(`Unknown option "${bad}". Use: riffpad skill [--remove] [--force]`);
+  console.log(SKILL_SAYS[installSkill({ force: args.includes('--force'), remove: args.includes('--remove') })]());
 }
 
 async function status(cfg) {
@@ -94,6 +144,11 @@ export async function doctor() {
   const claude = which(process.env.RIFFPAD_CLAUDE_BIN || 'claude'), codex = which(process.env.RIFFPAD_CODEX_BIN || 'codex');
   add(claude ? 'ok' : 'info', claude ? 'Claude Code found' : 'Claude Code not found', claude ? '' : 'Optional. Needed only for riff agents.');
   add(codex ? 'ok' : 'info', codex ? 'Codex found' : 'Codex not found', codex ? '' : 'Optional. Needed only to deliver Sends into Codex chats.');
+  if (claude || fs.existsSync(claudeDir())) {
+    const sk = skillState();
+    add(sk === 'current' ? 'ok' : 'info', { current: '/riffpad command installed for Claude Code', outdated: '/riffpad command for Claude Code is an older version', edited: '/riffpad command for Claude Code was changed by hand', absent: '/riffpad command for Claude Code not installed' }[sk],
+      { current: '', outdated: 'riffpad skill   updates it', edited: 'riffpad skill --force   replaces it with the current one', absent: 'riffpad skill   installs it (optional)' }[sk]);
+  }
   const mark = { ok: green('✓'), warn: yellow('!'), bad: red('✗'), info: dim('·') };
   for (const r of rows) console.log(`${mark[r.state]} ${r.what}${r.note ? dim('\n    ' + r.note) : ''}`);
   console.log(dim(`\nSettings and board data: ${STATE_DIR}`));
@@ -119,6 +174,10 @@ export async function setup() {
   console.log(`   Claude Code   claude mcp add riffpad -s user -- ${line}`);
   console.log(`   Codex         add to ~/.codex/config.toml:\n                 [mcp_servers.riffpad]\n                 command = ${JSON.stringify(command)}\n                 args = ${JSON.stringify(args)}`);
   console.log(`   Others        command ${JSON.stringify(command)}, args ${JSON.stringify(args)}`);
+  // Claude Code also gets a /riffpad command, when it is on this computer (it has its own folder, or is on PATH).
+  if (fs.existsSync(claudeDir()) || which(process.env.RIFFPAD_CLAUDE_BIN || 'claude')) {
+    try { console.log('   ' + SKILL_SAYS[installSkill()]().replace(/\n/g, '\n   ')); } catch (e) { console.log('   ' + yellow('!') + ` Could not install /riffpad for Claude Code: ${e.message}`); }
+  }
   console.log('\n' + bold('2. Open RiffPad on the iPad'));
   await url();
   console.log(dim('   With the RiffPad iPad app, run `riffpad pair` and type the code instead.\n'));
@@ -134,6 +193,7 @@ export const HELP = `RiffPad: a shared Apple Pencil whiteboard between you and y
   riffpad setup      start RiffPad and show how to connect your agent and your iPad
   riffpad url        show the iPad link and QR code again
   riffpad pair       show a code to pair the RiffPad iPad app
+  riffpad skill      install or update the /riffpad command for Claude Code (--remove takes it out)
   riffpad doctor     check what works on this computer
   riffpad config     show or change settings
   riffpad start | stop | restart

@@ -40,6 +40,8 @@ Now ask your agent something like:
 
 Draw, tap Send, and the agent takes it from there.
 
+In Claude Code you can type `/riffpad` instead, with what you want on the board after it (`/riffpad the main menu`, or a file path). `riffpad setup` installs that command when it finds Claude Code. It connects, shows the pairing code if no iPad is attached, and then keeps acting on each Send until you say stop.
+
 ## What you can do on the iPad
 
 | You | On an image | On a 3D model |
@@ -94,6 +96,7 @@ By default your agent asks for feedback and waits. Two things make the loop quic
 riffpad setup      # start riffpad and show how to connect
 riffpad url        # the iPad link and QR code again
 riffpad pair       # a code for the riffpad iPad app (it finds this computer by itself)
+riffpad skill      # install or update the /riffpad command for Claude Code
 riffpad doctor     # what works on this computer, and how to fix what does not
 riffpad config     # every setting, and how to change it
 riffpad stop       # stop riffpad (it starts again when your agent needs it)
