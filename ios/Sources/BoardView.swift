@@ -24,6 +24,7 @@ struct BoardView: UIViewRepresentable {
         let web = BoardWebView(frame: .zero, configuration: config)
         web.isInspectable = true                      // Safari > Develop, for measuring on the real iPad
         web.navigationDelegate = context.coordinator
+        web.uiDelegate = context.coordinator            // links that leave the board (createWebViewWith below)
         web.allowsBackForwardNavigationGestures = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
         // Keep the web view opaque and its scroll view as Safari has it. A non-opaque web view with a
@@ -46,7 +47,7 @@ struct BoardView: UIViewRepresentable {
         if context.coordinator.loadedURL != url { context.coordinator.load(url) }
     }
 
-    final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
+    final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
         weak var web: BoardWebView?
         weak var stage: Stage2DView?
         var loadedURL: URL?
@@ -184,6 +185,28 @@ struct BoardView: UIViewRepresentable {
             web.isOpaque = !on
             web.backgroundColor = on ? .clear : .systemBackground
             web.scrollView.backgroundColor = on ? .clear : .systemBackground
+        }
+
+        // MARK: links out of the board
+
+        // The board is the only page this web view shows. A link to anywhere else (the Desert Ant Labs
+        // credit, a link in an agent's message) opens in the browser. `target="_blank"` links arrive here;
+        // without this a web view drops them silently.
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction,
+                     windowFeatures: WKWindowFeatures) -> WKWebView? {
+            MainActor.assumeIsolated { openOutside(navigationAction.request.url) }
+            return nil
+        }
+        // The same for a plain link the user taps that would take the board itself to another site.
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+            guard navigationAction.navigationType == .linkActivated, navigationAction.targetFrame?.isMainFrame == true,
+                  let url = navigationAction.request.url, url.host != loadedURL?.host else { return .allow }
+            openOutside(url)
+            return .cancel
+        }
+        @MainActor private func openOutside(_ url: URL?) {
+            guard let url, let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme) else { return }
+            UIApplication.shared.open(url)
         }
 
         // MARK: navigation

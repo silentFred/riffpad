@@ -11,7 +11,7 @@ const MAX_UNDERLAY = 3072;
 // Page elements that float over the stage: touches on them stay with the page.
 const HOLES = ['#tools', '#sendbar', '#activity-panel', '#pin-pop', '#item-menu', '#new-menu', '#board', '#toast'];
 // While one of these is up, the whole stage belongs to the page.
-const BLOCK = ['#sheet', '#scrim'];
+const BLOCK = ['#sheet', '#da-sheet', '#scrim'];
 let current = null, n = 0;
 const newId = () => `w${Date.now().toString(36)}${(n++).toString(36)}`;
 const keyOf = (st) => (st.id ||= newId()) + (st.shape ? ':s' : '');

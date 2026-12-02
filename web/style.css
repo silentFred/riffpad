@@ -316,11 +316,52 @@ html.native2d, html.native2d body, html.native2d #main, html.native2d #stage { b
 .sheet-actions .plain { color: var(--accent); }
 .sheet-actions .filled { background: var(--accent); color: #fff; }
 
-#credit { margin-left: auto; font-size: 11px; white-space: nowrap; }
+/* ---------- Desert Ant Labs credit (sidebar button and its sheet) ----------
+   The ant mark keeps its two official colours: ink on light, cream on dark (license.desertant.com/attribution). */
+.da-mark { flex: none; fill: #0E1113; stroke: none; }
+.da-mark .da-tile { fill-opacity: .1; }
+/* A two-line badge, so it fits beside "Connected" and the app's menu in a 300px sidebar. */
+#credit { margin: -8px -10px -8px auto; padding: 6px 10px; border-radius: 12px; display: flex; align-items: center; gap: 7px; white-space: nowrap; text-align: left; color: var(--label2); }
+#credit span { display: grid; font-size: 9px; line-height: 1.25; letter-spacing: .06em; text-transform: uppercase; }
+#credit b { font-size: 12px; font-weight: 600; letter-spacing: -.01em; text-transform: none; color: var(--label); }
+#credit .da-mark { width: 25px; height: 24px; }
+.side-foot .dot { flex: none; }
+#conn-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#credit:active { background: var(--fill); }
+#credit:focus-visible, #da-close:focus-visible, .da-model:focus-visible, .da-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { #credit:hover { background: var(--fill); } .da-model:hover { background: var(--fill2, var(--fill)); } }
+@media (prefers-color-scheme: dark) { #credit .da-mark { fill: #FBFAF4; } #credit .da-mark .da-tile { fill-opacity: .14; } }
+
+#da-sheet { position: fixed; inset: 0; z-index: 56; background: rgba(0, 0, 0, .34); display: grid; place-items: center; padding: calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b)); animation: fade .2s; }
+#da-sheet[hidden] { display: none; }
+.da-card { width: min(540px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; border-radius: 24px; background: var(--bg); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); animation: pop .28s cubic-bezier(.32, .72, 0, 1); }
+/* The art is always light at the top right, so the lockup on it is always the ink one. */
+.da-hero { position: relative; aspect-ratio: 3 / 1; min-height: 150px; width: 100%; background: #FBFAF4 url(/app/desertant-dunes.jpg) 60% 0 / cover no-repeat; border-radius: 24px 24px 0 0; }
+.da-brand { position: absolute; top: 12%; right: 6%; width: 45%; min-width: 172px; color: #0E1113; }
+.da-lockup { display: flex; align-items: center; gap: 9px; font-size: clamp(15px, 3.4vw, 19px); font-weight: 600; letter-spacing: -.03em; white-space: nowrap; }
+.da-lockup .da-mark { width: 32px; height: 30px; }
+.da-brand p { margin: 10px 0 0; font-size: clamp(17px, 4.2vw, 23px); font-weight: 700; line-height: 1.12; letter-spacing: -.03em; }
+.da-body { padding: 20px 22px 18px; }
+.da-body h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.01em; }
+.da-body > p { margin: 0 0 14px; color: var(--label2); line-height: 1.42; font-size: 15px; }
+.da-model { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: 16px; background: var(--fill); color: var(--label); text-decoration: none; }
+.da-ico { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: #0E1113; color: #FBFAF4; }
+.da-ico svg { width: 22px; height: 22px; }
+.da-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13.5px; line-height: 1.35; color: var(--label2); }
+.da-text b { font-size: 16px; color: var(--label); }
+.da-text em { font-style: normal; font-size: 12px; font-weight: 600; color: #DC6E45; }
+.da-text em:empty { display: none; }
+.da-go { flex: none; width: 18px; height: 18px; color: var(--label3, var(--label2)); transform: rotate(-90deg); }
+.da-links { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 14px 0 16px; }
+.da-links a { padding: 7px 12px; border-radius: 999px; border: var(--hair); color: var(--label); text-decoration: none; font-size: 13.5px; font-weight: 600; }
+.da-links a:active, .da-model:active { opacity: .6; }
+.da-foot { display: flex; align-items: center; gap: 14px; }
+.da-foot small { flex: 1; color: var(--label2); font-size: 12px; line-height: 1.35; }
+#da-close { flex: none; min-height: 44px; padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 16px; background: var(--accent); color: #fff; }
+@media (max-height: 520px) { .da-hero { aspect-ratio: auto; height: 120px; min-height: 0; } .da-brand p { display: none; } .da-brand { top: 30%; } }
 /* The iPad app's own menu (which computer, pair with another): only shown inside the app. */
 #app-menu { width: 24px; height: 28px; margin: -6px -4px; color: var(--label2); }
 #app-menu svg { width: 18px; height: 18px; }
-#credit a { color: var(--label2); }
 #shapes.loading svg { animation: pulse 1s infinite; }
 
 /* One Agent control. The request stays pinned while progress scrolls. */

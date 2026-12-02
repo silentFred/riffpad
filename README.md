@@ -129,6 +129,6 @@ Read [SECURITY.md](SECURITY.md) before you turn on riff agents, because they let
 
 ## Licence
 
-RiffPad itself is [MIT](LICENSE).
+RiffPad itself is [MIT](LICENSE). The Desert Ant Labs name, the ant mark and the dunes picture in the app's credit sheet (`web/desertant-dunes.jpg`) belong to Desert Ant Labs and are not part of that.
 
 The optional parts from [Desert Ant Labs](https://desertant.com) have their own licence, the Desert Ant Labs Source-Available License ([license.desertant.com](https://license.desertant.com)): the Shapes model that cleans up your strokes, and Voz for voice notes (the `desertant` CLI, or the Voz SDK in the browser). In short, they are source-available, not open source. They are free up to 100,000 devices a month and need the credit that RiffPad shows in its sidebar. Building, testing and trying RiffPad needs no key. From SDK 6 on, regular use needs a free API key from [platform.desertant.com](https://platform.desertant.com): set it once with `riffpad config desertAntKey dal_...`, and the iPad page and the iPad app pick it up. The terms on that site are the ones that count, not this summary. The SDKs make a licence check when they load (an install ID, the app ID and the platform, never what you draw or say). RiffPad does not ship any of this: npm installs the SDKs and builds them on your computer, the models are downloaded on first use, and you install the CLI yourself. To leave them out, remove `@desert-ant-labs/shapes`, `@desert-ant-labs/voz` and `onnxruntime-web` from `package.json`.

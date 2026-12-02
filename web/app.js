@@ -63,6 +63,7 @@ function connect() {
       // Reload when the web app on the hub is newer than the one running here.
       if (webVersion && m.version !== webVersion) { location.reload(); return; }
       webVersion = m.version; voiceSide = m.voice || null; setDesertAntKey(m.dalApiKey);
+      if (native || (voiceSide && voiceSide !== 'off')) showCredit();
       ws.send(JSON.stringify({ type: 'hello', info: deviceInfo() }));
     } else if (m.type === 'control') {
       handleControl(m.id, m.cmd || {});
@@ -374,6 +375,7 @@ function buildTools() {
   $('#wire-toggle').onclick = () => setWireframe(!ui.wireframe);
   $('#fov').oninput = (e) => setFov(Number(e.target.value)); $('#fov').ondblclick = () => setFov(40);
   setFov(ui.fov);
+  setupCredit();
   setupShapes();
   $('#mic').onclick = () => (rec ? stopRec() : startRec());
   $('#sheet-close').onclick = () => ($('#sheet').hidden = true);
@@ -630,13 +632,33 @@ async function snapshot() {
   return out;
 }
 
+// ---------- Desert Ant Labs credit ----------
+// Shapes and Voz are Desert Ant Labs models, and their licence asks for a credit users can find. The
+// sidebar button shows whenever one of them is in use here; its sheet says what each does and where it runs.
+function showCredit() { $('#credit').hidden = false; }
+function creditStates() {
+  const sh = !ui.shapes ? 'Not installed on this computer' : { ready: 'Ready on this device', loading: 'Loading…', idle: 'Loads on your first stroke' }[shapesState()];
+  const vz = native ? (nativeVoice?.state === 'downloading' ? `Getting the model… ${Math.round((nativeVoice.progress || 0) * 100)}%` : nativeVoice?.state === 'ready' ? 'Ready in the iPad app' : 'Runs in the iPad app')
+    : voiceSide === 'browser' ? 'Runs on this device' : voiceSide === 'hub' ? 'Runs on your computer' : 'Turned off';
+  $('#da-shapes-state').textContent = sh; $('#da-voz-state').textContent = vz;
+}
+function setupCredit() {
+  const sheet = $('#da-sheet'), btn = $('#credit');
+  const close = () => { if (sheet.hidden) return; sheet.hidden = true; voiceListeners.delete(creditStates); btn.focus(); };
+  btn.onclick = () => { creditStates(); voiceListeners.add(creditStates); sheet.hidden = false; $('#da-close').focus(); };
+  $('#da-close').onclick = close;
+  sheet.onclick = (e) => { if (e.target === sheet) close(); };
+  sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+  onShapesState(() => { if (!sheet.hidden) creditStates(); });
+}
+
 // ---------- shape snapping (Desert Ant Shapes, loaded on first use) ----------
 async function setupShapes() {
   ui.shapes = false;
   let st; try { st = await (await fetch('/api/status')).json(); } catch { return; }
   if (!st.shapes) return;
   ui.shapes = localStorage.getItem('riffpad.shapes') === 'auto' ? 'auto' : 'hold';
-  const btn = $('#shapes'); btn.hidden = false; $('#credit').hidden = false;
+  const btn = $('#shapes'); btn.hidden = false; showCredit();
   const paint = () => {
     btn.classList.toggle('on', ui.shapes === 'auto');
     btn.classList.toggle('loading', shapesState() === 'loading');

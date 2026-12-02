@@ -88,7 +88,7 @@
       <button id="bulk-delete" class="text-btn danger" type="button">Delete</button>
     </div>
     <div id="item-menu" class="menu" hidden role="menu"></div>
-    <div class="side-foot"><span id="conn" class="dot"></span><span id="conn-text">Connecting…</span><button id="app-menu" class="glyph" type="button" hidden title="This iPad's connection" aria-label="Connection menu"><svg><use href="#i-more"/></svg></button><span id="credit" hidden>Shapes by <a href="https://desertant.com" target="_blank" rel="noopener">Desert Ant Labs</a></span></div>
+    <div class="side-foot"><span id="conn" class="dot"></span><span id="conn-text">Connecting…</span><button id="app-menu" class="glyph" type="button" hidden title="This iPad's connection" aria-label="Connection menu"><svg><use href="#i-more"/></svg></button><button id="credit" type="button" hidden aria-haspopup="dialog" aria-controls="da-sheet" title="About the on-device AI in RiffPad"><svg class="da-mark" viewBox="0 0 40 38" aria-hidden="true"><rect class="da-tile" width="40" height="38" rx="9"/><path d="M17.9 7.5H22.1V30.5H17.9Z M22.1 16.72H26.3V21.15H22.1Z M13.7 16.72H17.9V21.15H13.7Z M26.3 12.43H30.5V16.85H26.3Z M9.5 12.43H13.7V16.85H9.5Z M26.3 21.15H30.5V25.57H26.3Z M9.5 21.15H13.7V25.57H9.5Z"/></svg><span>Powered by <b>Desert Ant Labs</b></span></button></div>
   </aside>
   <div id="scrim"></div>
 
@@ -190,6 +190,40 @@
     <div class="sheet-actions">
       <button id="sheet-file" class="plain">Upload a recording instead</button>
       <button id="sheet-close" class="filled">Done</button>
+    </div>
+  </div>
+</div>
+<!-- The credit the Desert Ant Labs licence asks for (license.desertant.com/attribution), opened from the sidebar. -->
+<div id="da-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="da-title">
+  <div class="da-card">
+    <div class="da-hero">
+      <div class="da-brand">
+        <div class="da-lockup"><svg class="da-mark" viewBox="0 0 40 38" aria-hidden="true"><rect class="da-tile" width="40" height="38" rx="9"/><path d="M17.9 7.5H22.1V30.5H17.9Z M22.1 16.72H26.3V21.15H22.1Z M13.7 16.72H17.9V21.15H13.7Z M26.3 12.43H30.5V16.85H26.3Z M9.5 12.43H13.7V16.85H9.5Z M26.3 21.15H30.5V25.57H26.3Z M9.5 21.15H13.7V25.57H9.5Z"/></svg><span>Desert Ant Labs</span></div>
+        <p>Little brains<br>in every product.</p>
+      </div>
+    </div>
+    <div class="da-body">
+      <h2 id="da-title">On-device AI by Desert Ant Labs</h2>
+      <p>Two small models do the listening and the tidying in RiffPad. Both run on your own devices, so what you draw and say is not sent to a cloud.</p>
+      <a class="da-model" href="https://desertant.com/models/shapes/" target="_blank" rel="noopener">
+        <span class="da-ico"><svg aria-hidden="true"><use href="#i-shapes"/></svg></span>
+        <span class="da-text"><b>Shapes</b><span>Hold the Pencil still and a rough stroke snaps to a clean circle, arrow or box.</span><em id="da-shapes-state"></em></span><svg class="da-go" aria-hidden="true"><use href="#i-chev"/></svg>
+      </a>
+      <a class="da-model" href="https://desertant.com/models/voz/" target="_blank" rel="noopener">
+        <span class="da-ico"><svg aria-hidden="true"><use href="#i-wave"/></svg></span>
+        <span class="da-text"><b>Voz</b><span>Turns your voice notes into text, with the time of every word, so your words land on the stroke you were drawing.</span><em id="da-voz-state"></em></span><svg class="da-go" aria-hidden="true"><use href="#i-chev"/></svg>
+      </a>
+      <nav class="da-links" aria-label="Desert Ant Labs links">
+        <a href="https://desertant.com" target="_blank" rel="noopener">desertant.com</a>
+        <a href="https://desertant.com/docs/" target="_blank" rel="noopener">Docs</a>
+        <a href="https://github.com/Desert-Ant-Labs" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://platform.desertant.com" target="_blank" rel="noopener">Get an API key</a>
+        <a href="https://license.desertant.com" target="_blank" rel="noopener">Licence</a>
+      </nav>
+      <div class="da-foot">
+        <small>The models have Desert Ant Labs' own licence. RiffPad itself is MIT.</small>
+        <button id="da-close" type="button">Done</button>
+      </div>
     </div>
   </div>
 </div>
