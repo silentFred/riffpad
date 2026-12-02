@@ -66,4 +66,4 @@ xcrun simctl launch booted <bundle id> -RiffPadFakeAudio /path/to/clip.wav -Riff
 
 `-RiffPadForget` clears the saved hub first. `-RiffPadWebInk YES` keeps the page's own canvas for 2D items, to compare it with the native one. Turn on **Draw with finger** in the palette to draw in the Simulator. Run a scratch hub for this, never the live board: `RIFFPAD_HOME=<empty dir> RIFFPAD_PORT=7432 node bin/riffpad.js serve`.
 
-The app logs to the unified log under the subsystem `ai.desertant.riffpad`: board load time, Voz load time, how long after the tap a recording started, and each transcription's speed.
+The app logs to the unified log under the subsystem `io.github.silentfred.riffpad`: board load time, Voz load time, how long after the tap a recording started, and each transcription's speed.

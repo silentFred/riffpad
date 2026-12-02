@@ -2,7 +2,7 @@ import Foundation
 import Network
 import os
 
-let log = Logger(subsystem: "ai.desertant.riffpad", category: "app")
+let log = Logger(subsystem: "io.github.silentfred.riffpad", category: "app")
 
 /// Finds RiffPad hubs on the local network (`_riffpad._tcp`, announced by the hub) and turns a
 /// service name into an HTTP base URL.

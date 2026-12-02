@@ -51,7 +51,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ai.desertant.riffpad
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.silentfred.riffpad
         MARKETING_VERSION: "0.2"
         CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.0"

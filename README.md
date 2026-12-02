@@ -8,7 +8,7 @@ RiffPad puts whatever your AI agent is working on (a screenshot, a mock-up, a 3D
 
 It works with any agent that speaks MCP: Claude Code, Codex, Cursor, Claude Desktop and others.
 
-<!-- TODO before release: add a screenshot or the trailer GIF here -->
+<img src="docs/demo.gif" width="760" alt="On an iPad, a rough Pencil circle around a 3D pendant lamp snaps to a clean ellipse, an arrow points down, a voice note says to make the shade wider and hang it lower, and after Send the lamp comes back changed">
 
 ## What you need
 
@@ -16,6 +16,8 @@ It works with any agent that speaks MCP: Claude Code, Codex, Cursor, Claude Desk
 - An iPad on the same Wi-Fi (or the same [Tailscale](https://tailscale.com) network). An Apple Pencil makes it better, but a finger works.
 
 Nothing is installed on the iPad. It opens a web page that your computer serves.
+
+There is also an iPad app you can build yourself with Xcode: see [ios/](ios/README.md). It finds your computer by itself, records voice notes without the certificate step below, and draws on images with PencilKit. It is optional, and the web page does everything else the same way.
 
 ## Get started
 
@@ -65,7 +67,7 @@ The speech recognition is [Desert Ant Voz](https://desertant.com), and it runs i
 
 `riffpad doctor` tells you what you have, and `riffpad config voice` lets you force one side or turn voice off.
 
-One thing is needed either way: **HTTPS**, because Safari only opens the microphone on secure pages. RiffPad makes its own local certificate. You trust it once on the iPad:
+In Safari one thing is needed either way: **HTTPS**, because Safari only opens the microphone on secure pages (the iPad app does not need this). RiffPad makes its own local certificate. You trust it once on the iPad:
   1. On the iPad, open `http://<your-computer>:7420/ca.crt` and allow the download.
   2. Settings > **Profile Downloaded** > Install.
   3. Settings > General > About > **Certificate Trust Settings** > turn on *RiffPad local CA*.
@@ -122,10 +124,11 @@ Read [SECURITY.md](SECURITY.md) before you turn on riff agents, because they let
 - [docs/REFERENCE.md](docs/REFERENCE.md): every MCP tool, the agent panel, delivery into Codex and Claude Code, 3D model updates.
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md): settings and files.
 - [CONTRIBUTING.md](CONTRIBUTING.md): run the tests, change the code.
-- [docs/NATIVE-IOS-HANDOVER.md](docs/NATIVE-IOS-HANDOVER.md): notes on a possible native iPad app.
+- [ios/README.md](ios/README.md): the iPad app. How to build it and what it adds.
+- [docs/NATIVE-IOS-HANDOVER.md](docs/NATIVE-IOS-HANDOVER.md): the working notes behind the iPad app, with measurements.
 
 ## Licence
 
 RiffPad itself is [MIT](LICENSE).
 
-The optional parts from [Desert Ant Labs](https://desertant.com) have their own licence, the Desert Ant Labs Source-Available License ([license.desertant.com](https://license.desertant.com)): the Shapes model that cleans up your strokes, and Voz for voice notes (the `desertant` CLI, or the Voz SDK in the browser). In short, they are free below 100,000 monthly active devices and need the credit that RiffPad shows in its sidebar. From SDK 6 on, regular use needs a free API key from [platform.desertant.com](https://platform.desertant.com): set it once with `riffpad config desertAntKey dal_...`, and the iPad page and the iPad app pick it up. Without a key they still run, so you can try RiffPad first. The SDKs make a licence check when they load (an install ID, the app ID and the platform, never what you draw or say). RiffPad does not ship any of this: npm installs the SDKs and builds them on your computer, the models are downloaded on first use, and you install the CLI yourself. To leave them out, remove `@desert-ant-labs/shapes`, `@desert-ant-labs/voz` and `onnxruntime-web` from `package.json`.
+The optional parts from [Desert Ant Labs](https://desertant.com) have their own licence, the Desert Ant Labs Source-Available License ([license.desertant.com](https://license.desertant.com)): the Shapes model that cleans up your strokes, and Voz for voice notes (the `desertant` CLI, or the Voz SDK in the browser). In short, they are source-available, not open source. They are free up to 100,000 devices a month and need the credit that RiffPad shows in its sidebar. Building, testing and trying RiffPad needs no key. From SDK 6 on, regular use needs a free API key from [platform.desertant.com](https://platform.desertant.com): set it once with `riffpad config desertAntKey dal_...`, and the iPad page and the iPad app pick it up. The terms on that site are the ones that count, not this summary. The SDKs make a licence check when they load (an install ID, the app ID and the platform, never what you draw or say). RiffPad does not ship any of this: npm installs the SDKs and builds them on your computer, the models are downloaded on first use, and you install the CLI yourself. To leave them out, remove `@desert-ant-labs/shapes`, `@desert-ant-labs/voz` and `onnxruntime-web` from `package.json`.
